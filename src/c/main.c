@@ -1,6 +1,7 @@
 // One Turn a Day: a 24-hour chronograph dial. The hour hand goes round once a day, 24 at the top, noon at the bottom.
 // The printed dial is a baked 4-bit bitmap (tools/bake.py) recoloured through its palette; only hands and date are drawn live.
 #include <pebble.h>
+#include "look_watch.h"
 
 #if defined(TEST_DIAL) && !defined(TEST_SUB)
 #define TEST_SUB 0
@@ -64,7 +65,8 @@ typedef struct {
   uint8_t rot;     // the dial colour changes by itself: ROT_*
   uint8_t half;    // 12-hour dial: two turns a day. Sits in what was a padding byte, so older saved settings still load
   uint16_t rot_set; // which of ROT_COLOURS take part, one bit each
-  uint8_t left;    // what the left subdial shows: 0 the seconds, else SUB_* + 1. Last, so older saved settings still load
+  uint8_t left;    // what the left subdial shows: 0 the seconds, else SUB_* + 1. From here on newer than 0.5, so older saved settings still load
+  uint8_t no_lamp; // do not turn the light on at a look. Was a zero padding byte, so saved settings of 1.0 load with the light on
 } Settings;
 
 static Settings s_set = {.dial = GColorOrangeARGB8, .ink = INK_AUTO, .date = 1, .secs = SECS_GLANCE, .chrono = 1, .step = 0, .sub = SUB_BATTERY, .light = LIGHT_DIAL, .rot = ROT_OFF, .half = 0, .rot_set = 0x3FF, .left = 0};
@@ -607,40 +609,21 @@ static void glance(void) {
   if (!s_ticking) set_tick();
   redraw();
 }
-// Looking at the watch, as in Kasumi: the screen turns from facing away to facing up within 2 s, the forearm tilts
-// towards the face (y low), and it holds still for a moment. Desk and keyboard wobbles do not count, unlike with the
-// tap service. Thresholds in milli-g, measured on a Time 2 (2026-12-01). Lowering the arm stops the seconds at once.
-#define RAISE_SAMPLES 20  // at 10 Hz
-#define GLANCE_MAX_Y 500
 static void accel_handler(AccelData *data, uint32_t num) {
-  static int up, away, down_ago = 99, ysum;
-  static bool armed = true, raised;
   for (uint32_t i = 0; i < num; i++) {
     if (data[i].did_vibrate) continue;
-    int x = data[i].x, z = data[i].z;
-    if (z > -400) down_ago = 0;
-    else if (down_ago < 99) down_ago++;
-    if (!(z < -550 && x > -450 && x < 450)) {
-      up = 0; armed = true;
-      if (raised && ++away >= 5) {
-        raised = false;
-        if (s_run_left > 0) { s_run_left = 0; set_tick(); redraw(); }
-      }
-      continue;
-    }
-    away = 0;
-    if (up < 3) ysum = (up ? ysum : 0) + data[i].y;
-    if (++up >= 3 && armed) {
-      armed = false;
-      if (down_ago <= RAISE_SAMPLES + up && ysum / 3 < GLANCE_MAX_Y) {
-        raised = true;
+    LookEvent e = look_feed(data[i].x, data[i].y, data[i].z);
+    if (e == LOOK_STARTED) {
 #if defined(PROFILE)
-        APP_LOG(APP_LOG_LEVEL_INFO, "look");
+      APP_LOG(APP_LOG_LEVEL_INFO, "look");
 #endif
-        glance();
-      }
+      if (!s_set.no_lamp) look_light();
+      glance();
+    } else if (e == LOOK_ENDED && s_run_left > 0) {  // lowering the arm stops the seconds at once
+      s_run_left = 0; set_tick(); redraw();
     }
   }
+  look_pace();
 }
 // Measured from photos of a Time 2 under known LED colours: the LED's blue is about twice too strong, so its
 // plain white washes warm dials out to pink and turns white ones blue. LIGHT_WHITE balances it. LIGHT_DIAL also leans
@@ -671,15 +654,19 @@ static void tint_light(void) {
 #else
 static void tint_light(void) {}  // Round 2 has a plain backlight
 #endif
-static void light_handler(bool on) { if (on) { tint_light(); glance(); } }  // a notification resets the tint
+static void light_handler(bool on) {
+#if defined(PROFILE)
+  APP_LOG(APP_LOG_LEVEL_INFO, "light %s", on ? "on" : "off");
+#endif
+  if (on) { tint_light(); glance(); }  // a notification resets the tint
+}
 static void focus_handler(bool in) { if (in) tint_light(); }
 static void apply_triggers(void) {
   accel_data_service_unsubscribe();
   backlight_service_unsubscribe();
   bool looks = (s_set.secs == SECS_GLANCE && has_seconds()) || s_set.rot != ROT_OFF;
-  if (looks) {
-    accel_data_service_subscribe(5, accel_handler);
-    accel_service_set_sampling_rate(ACCEL_SAMPLING_10HZ);
+  if (looks || !s_set.no_lamp) {
+    look_subscribe(accel_handler);
   }
   if (looks || (HAS_RGB_LIGHT && s_set.light != LIGHT_SYSTEM)) backlight_service_subscribe(light_handler);
   tint_light();
@@ -695,6 +682,7 @@ static void sanitise(void) {
   if (s_set.left > SUB_COUNT) s_set.left = 0;
   if (s_set.chrono > CHRONO_SECONDS) s_set.chrono = CHRONO_REST;
   if (s_set.half > 1) s_set.half = 0;
+  if (s_set.no_lamp > 1) s_set.no_lamp = 0;
   if (s_set.rot > ROT_WEEK) s_set.rot = ROT_OFF;
   if (s_set.light > LIGHT_DIAL) s_set.light = LIGHT_DIAL;
 }
@@ -730,6 +718,7 @@ static void inbox(DictionaryIterator *it, void *ctx) {
   if ((t = dict_find(it, MESSAGE_KEY_S_LEFT))) { s_set.left = t->value->int32; any = true; }
   if ((t = dict_find(it, MESSAGE_KEY_S_HOURS))) { s_set.half = t->value->int32; any = true; }
   if ((t = dict_find(it, MESSAGE_KEY_S_LIGHT))) { s_set.light = t->value->int32; any = true; }
+  if ((t = dict_find(it, MESSAGE_KEY_S_LAMP))) { s_set.no_lamp = t->value->int32 == 0; any = true; }
   if ((t = dict_find(it, MESSAGE_KEY_S_SUB))) { s_set.sub = t->value->int32; any = true; }
 #if !defined(CAPTURE)
   const uint32_t keys[2][3] = {{MESSAGE_KEY_P_KIND, MESSAGE_KEY_P_VAL, MESSAGE_KEY_P_EVENT}, {MESSAGE_KEY_L_KIND, MESSAGE_KEY_L_VAL, MESSAGE_KEY_L_EVENT}};

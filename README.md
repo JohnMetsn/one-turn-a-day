@@ -16,6 +16,8 @@ chronographs: midnight at the top, noon at the bottom, and an hour hand that mak
   you look.
 - **A backlight that suits the dial** (Time 2 only). The watch's own light is a cool white that turns warm dials pale,
   so the face balances it for each colour. You can turn that off.
+- **Light when you look.** Raise your wrist in the dark and the backlight comes on, no shaking needed. It keeps to your watch's
+  own backlight settings and stays off in Quiet Time and while you sleep. You can switch it off.
 - **Two small dials, your choice:** watch battery, phone battery, chance of rain, UV index, next event, minutes, date,
   temperature or steps. The left one starts as running seconds.
 - **Seconds your way:** on the left dial or as a long central hand, when you look, always, or never.
@@ -26,7 +28,7 @@ How to read it: the short hand points at the hour from 0 to 24, and the long han
 ## Battery
 
 Hands and colours only animate when you look. A wrist raise is recognised from the accelerometer at 10 Hz, read in
-batches of five. Seconds then run for 15 seconds at most and stop when you lower your arm. A second tick repaints only
+batches of four, and one by one only for the moment your arm starts to rise. Seconds then run for 15 seconds at most and stop when you lower your arm. A second tick repaints only
 the small dial: 6 ms on a real Time 2, against 21 ms for the whole face. Battery life in days isn't measured yet.
 
 ## Permissions

@@ -1,5 +1,5 @@
 // One Turn a Day PKJS: keeps the settings on the phone, reads the value for the right subdial and sends both to the watch.
-var DEFAULTS = { dial: '#FF5500', ink: 0, date: 1, secs: 1, chrono: 1, step: 0, sub: 0, light: 2, rot: 0, rotset: 1023, hours: 0, left: 0 };
+var DEFAULTS = { dial: '#FF5500', ink: 0, date: 1, secs: 1, chrono: 1, step: 0, sub: 0, light: 2, rot: 0, rotset: 1023, hours: 0, left: 0, lamp: 1 };
 var STORE = 'oneturn.settings';
 // readings the phone provides, by S_SUB (0 watch battery, 5 minutes, 6 date and 8 steps need no phone)
 var SOURCES = {
@@ -85,7 +85,7 @@ function subscribeOne(o, kind) {
 function onWatch(kind) { return kind === 8 ? 9 : kind === 7 && localStorage.getItem('oneturn.unit') === 'F' ? 8 : kind; }
 function toMessage() {
   var s = settings(), c = parseInt(String(s.dial).replace('#', ''), 16);
-  var m = { S_DIAL: isNaN(c) ? 0xFF5500 : c, S_INK: +s.ink, S_DATE: +s.date, S_SECS: +s.secs, S_CHRONO: +s.chrono, S_STEP: +s.step, S_SUB: onWatch(+s.sub), S_LIGHT: +s.light, S_ROT: +s.rot, S_ROTSET: +s.rotset, S_HOURS: +s.hours, S_LEFT: +s.left ? onWatch(+s.left - 1) + 1 : 0 };
+  var m = { S_DIAL: isNaN(c) ? 0xFF5500 : c, S_INK: +s.ink, S_DATE: +s.date, S_SECS: +s.secs, S_CHRONO: +s.chrono, S_STEP: +s.step, S_SUB: onWatch(+s.sub), S_LIGHT: +s.light, S_ROT: +s.rot, S_ROTSET: +s.rotset, S_HOURS: +s.hours, S_LAMP: +s.lamp, S_LEFT: +s.left ? onWatch(+s.left - 1) + 1 : 0 };
   slots.forEach(function (o, side) {
     var r = o.reading, k = side ? 'L_' : 'P_';
     if (!r || r.kind !== wanted(side) || Date.now() - r.at >= MAX_AGE) return;

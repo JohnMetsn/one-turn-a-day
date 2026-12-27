@@ -119,6 +119,9 @@ button:focus-visible,.sw input:focus-visible{outline:3px solid var(--fg);outline
   <div class="box" id="grid"><div class="dials" id="sub" role="radiogroup" aria-label="What the small dial shows"></div></div>
   <p class="hint" id="subhint"></p><p class="stat" id="substat" role="status"></p>
 </section>
+<section><h2>When you look</h2>
+  <label class="sw"><span>Light up when you look<small>Raise your wrist and the light comes on, if it is dark enough. Not in Quiet Time or while you sleep. Uses a little more battery.</small></span><input type="checkbox" role="switch" id="lamp"></label>
+</section>
 <section><h2>Seconds</h2>
   <div class="item"><h3 id="hc2">Long thin hand</h3><div class="seg" id="chrono" role="radiogroup" aria-labelledby="hc2"></div><p class="hint" id="chronohint"></p></div>
   <div class="item" id="secsbox"><h3 id="hs">Seconds run</h3><div class="seg" id="secs" role="radiogroup" aria-labelledby="hs"></div><p class="hint" id="secshint"></p></div>
@@ -136,7 +139,7 @@ button:focus-visible,.sw input:focus-visible{outline:3px solid var(--fg);outline
 var FACES={emery:{rgb:1,art:"@@EMERY@@",art12:"@@EMERY12@@",subs:"@@EMERY_SUBS@@",pt:[114,85,58],w:200,h:228,sx:43,lx:[27,29.5,27.8],dy:79,dw:37,dh:27,df:23,cl:104,hub:10,hr:[0,4,33,17,62,3,4,13,54],mi:[0,4,45,12,84,3,3,14,73],sm:[6,3,12,8,22,2,2,5,19]},
 gabbro:{art:"@@GABBRO@@",art12:"@@GABBRO12@@",subs:"@@GABBRO_SUBS@@",pt:[154,97,68],w:260,h:260,sx:58,lx:[38,34,34.3],dy:90,dw:38,dh:28,df:24,cl:119,hub:12,hr:[0,5,40,20,74,3,4,16,65],mi:[0,5,56,14,106,3,3,17,92],sm:[8,3,15,9,27,2,2,7,23]}},F=FACES.emery;
 var PRE=[['Orange','#FF5500'],['Yellow','#FFAA00'],['Red','#AA0000'],['Racing green','#005500'],['Teal','#005555'],['Navy','#000055'],['Blue','#0055AA'],['Ivory','#FFFFAA'],['White','#FFFFFF'],['Black','#000000']];
-var S={dial:'#FF5500',ink:0,date:1,secs:1,chrono:1,step:0,sub:0,light:2,rot:0,rotset:1023,hours:0,left:0},px=null;
+var S={dial:'#FF5500',ink:0,date:1,secs:1,chrono:1,step:0,sub:0,light:2,rot:0,rotset:1023,hours:0,left:0,lamp:1},px=null;
 function $(id){return document.getElementById(id);}
 function rgb(h){var v=parseInt(h.slice(1),16);return[(v>>16)/85,(v>>8&255)/85,(v&255)/85].map(Math.floor);}
 function white(d){return S.ink===1?false:S.ink===2?true:d[0]*30+d[1]*59+d[2]*11<110;}
@@ -267,7 +270,7 @@ seg('rot',[[1,'Hour'],[2,'Day'],[3,'Week']]);
 seg('ink',[[0,'Auto'],[1,'Black'],[2,'White']]);
 seg('light',[[2,'Dial colour'],[1,'White'],[0,'Normal']]);
 seg('secs',[[0,'Off'],[1,'When I look'],[2,'Always']]);
-['date','step'].forEach(function(k){$(k).onchange=function(){S[k]=$(k).checked?1:0;save();};});
+['date','step','lamp'].forEach(function(k){$(k).onchange=function(){S[k]=$(k).checked?1:0;save();};});
 
 var HINT={hours:['The hour hand goes round once a day. Midnight is at the top, noon at the bottom.','The usual clock face.'],
   ink:['Picks whichever is easier to read on your dial colour.','',''],
@@ -335,7 +338,7 @@ function show(move){var r=!!S.rot,own=!PRE.some(function(p){return p[1]===S.dial
   paint($('more'),S.dial);$('more').firstChild.hidden=!own;$('more').lastChild.textContent=own?'All 64 colours: '+name(S.dial):'All 64 colours';
   $('kind').textContent=S.hours?'12-hour dial':'24-hour dial';hint('hourhint',HINT.hours[S.hours]);hint('datehint','Takes the place of the '+(S.hours?6:12)+'.');
   hint('inkhint',HINT.ink[S.ink]);hint('lighthint',HINT.light[S.light]);hint('secshint',HINT.secs[S.secs]);hint('chronohint',HINT.chrono[S.chrono]);hint('subhint',sel()<0?'':SUBS[sel()][1]);
-  ['date','step'].forEach(function(k){$(k).checked=!!S[k];});
+  ['date','step','lamp'].forEach(function(k){$(k).checked=!!S[k];});
   head();refresh(move);}
 
 var poll=0;
