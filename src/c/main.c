@@ -1,4 +1,5 @@
-// One Turn a Day: a 24-hour chronograph dial. The hour hand goes round once a day, 24 at the top, noon at the bottom.
+// One Turn a Day: a 24-hour chronograph dial. The hour hand goes round once a day, 24 at the top, noon at the bottom
+// (or the other way round, like the sun).
 // The printed dial is a baked 4-bit bitmap (tools/bake.py) recoloured through its palette; only hands and date are drawn live.
 #include <pebble.h>
 #include "look_watch.h"
@@ -50,6 +51,7 @@ enum { SUB_BATTERY, SUB_PHONE, SUB_RAIN, SUB_UV, SUB_EVENT, SUB_MINUTES, SUB_DAT
 #endif
 enum { CHRONO_OFF, CHRONO_REST, CHRONO_SECONDS };
 enum { ROT_OFF, ROT_HOUR, ROT_DAY, ROT_WEEK };
+enum { HOURS_24, HOURS_12, HOURS_NOON };  // NOON: 24 hours with noon on top
 enum { LIGHT_SYSTEM, LIGHT_WHITE, LIGHT_DIAL };
 enum { SECS_OFF, SECS_GLANCE, SECS_ALWAYS };
 
@@ -63,13 +65,13 @@ typedef struct {
   uint8_t sub;     // what the right subdial shows
   uint8_t light;   // backlight tint: LIGHT_*
   uint8_t rot;     // the dial colour changes by itself: ROT_*
-  uint8_t half;    // 12-hour dial: two turns a day. Sits in what was a padding byte, so older saved settings still load
+  uint8_t hours;   // which dial: HOURS_*. Sits in what was a padding byte, so older saved settings still load
   uint16_t rot_set; // which of ROT_COLOURS take part, one bit each
   uint8_t left;    // what the left subdial shows: 0 the seconds, else SUB_* + 1. From here on newer than 0.5, so older saved settings still load
   uint8_t no_lamp; // do not turn the light on at a look. Was a zero padding byte, so saved settings of 1.0 load with the light on
 } Settings;
 
-static Settings s_set = {.dial = GColorOrangeARGB8, .ink = INK_AUTO, .date = 1, .secs = SECS_GLANCE, .chrono = 1, .step = 0, .sub = SUB_BATTERY, .light = LIGHT_DIAL, .rot = ROT_OFF, .half = 0, .rot_set = 0x3FF, .left = 0};
+static Settings s_set = {.dial = GColorOrangeARGB8, .ink = INK_AUTO, .date = 1, .secs = SECS_GLANCE, .chrono = 1, .step = 0, .sub = SUB_BATTERY, .light = LIGHT_DIAL, .rot = ROT_OFF, .hours = HOURS_24, .rot_set = 0x3FF, .left = 0};
 static Window *s_win;
 static Layer *s_canvas;
 static GBitmap *s_dial;
@@ -208,11 +210,11 @@ static void change_colours(bool move) {
 // The look of whatever sits at this angle on the dial: new once the hand has passed it.
 static void look_at(int32_t angle) { use_look(s_wipe && ((angle - s_wipe_from) & (TRIG_MAX_ANGLE - 1)) < s_wipe_sweep); }
 
-// Reads the 24- or 12-hour dial into the bitmap; the right subdial has to be put back afterwards.
+// Reads the chosen dial into the bitmap; the right subdial has to be put back afterwards.
 static void load_print(void) {
   if (!s_dial) return;
   GSize size = gbitmap_get_bounds(s_dial).size;
-  ResHandle h = resource_get_handle(s_set.half ? RESOURCE_ID_DIAL12 : RESOURCE_ID_DIAL);
+  ResHandle h = resource_get_handle(s_set.hours == HOURS_12 ? RESOURCE_ID_DIAL12 : s_set.hours == HOURS_NOON ? RESOURCE_ID_DIALNOON : RESOURCE_ID_DIAL);
   uint8_t *px = gbitmap_get_data(s_dial);
   uint16_t stride = gbitmap_get_bytes_per_row(s_dial);
   for (int y = 0; y < size.h; y++) resource_load_byte_range(h, y * (size.w / 2), px + y * stride, size.w / 2);
@@ -405,14 +407,15 @@ static void paint(GContext *ctx, GRect b, GPoint o, int shift, int ub_h) {
   // the chronograph hand lies under the main hands so it never cuts them
   if (s_set.chrono == CHRONO_REST) long_hand(ctx, o, 0);
 
-  int turn = s_set.half ? 720 : 1440;  // minutes in one turn of the hour hand
-  int32_t ha = TRIG_MAX_ANGLE * ((t.tm_hour * 60 + (s_set.step ? 0 : t.tm_min)) % turn) / turn, mina = TRIG_MAX_ANGLE * t.tm_min / 60;
+  int turn = s_set.hours == HOURS_12 ? 720 : 1440;  // minutes in one turn of the hour hand
+  int ahead = s_set.hours == HOURS_NOON ? 720 : 0;
+  int32_t ha = TRIG_MAX_ANGLE * ((t.tm_hour * 60 + (s_set.step ? 0 : t.tm_min) + ahead) % turn) / turn, mina = TRIG_MAX_ANGLE * t.tm_min / 60;
   look_at(ha);
   leaf(ctx, o, ha, &HOUR, 2, s_face, lume);
   if (s_wipe) mina = s_wipe_from + s_wipe_sweep;
   use_look(s_wipe != NULL);  // the wiping hand and the hub already wear the new colour
   leaf(ctx, o, mina, &MINUTE, 2, s_face, lume);
-  // Date window in place of the 12. The hour hand never reaches it and it is drawn over the minute hand, so the
+  // Date window in place of the numeral at the bottom. The hour hand never reaches it and it is drawn over the minute hand, so the
   // date can be read around half past as well.
   if (s_set.date) {
     look_at(TRIG_MAX_ANGLE / 2);
@@ -681,7 +684,7 @@ static void sanitise(void) {
   if (s_set.sub >= SUB_COUNT) s_set.sub = SUB_BATTERY;
   if (s_set.left > SUB_COUNT) s_set.left = 0;
   if (s_set.chrono > CHRONO_SECONDS) s_set.chrono = CHRONO_REST;
-  if (s_set.half > 1) s_set.half = 0;
+  if (s_set.hours > HOURS_NOON) s_set.hours = HOURS_24;
   if (s_set.no_lamp > 1) s_set.no_lamp = 0;
   if (s_set.rot > ROT_WEEK) s_set.rot = ROT_OFF;
   if (s_set.light > LIGHT_DIAL) s_set.light = LIGHT_DIAL;
@@ -716,7 +719,7 @@ static void inbox(DictionaryIterator *it, void *ctx) {
   if ((t = dict_find(it, MESSAGE_KEY_S_ROT))) { s_set.rot = t->value->int32; any = true; }
   if ((t = dict_find(it, MESSAGE_KEY_S_ROTSET))) { s_set.rot_set = t->value->int32 & 0x3FF; any = true; }
   if ((t = dict_find(it, MESSAGE_KEY_S_LEFT))) { s_set.left = t->value->int32; any = true; }
-  if ((t = dict_find(it, MESSAGE_KEY_S_HOURS))) { s_set.half = t->value->int32; any = true; }
+  if ((t = dict_find(it, MESSAGE_KEY_S_HOURS))) { s_set.hours = t->value->int32; any = true; }
   if ((t = dict_find(it, MESSAGE_KEY_S_LIGHT))) { s_set.light = t->value->int32; any = true; }
   if ((t = dict_find(it, MESSAGE_KEY_S_LAMP))) { s_set.no_lamp = t->value->int32 == 0; any = true; }
   if ((t = dict_find(it, MESSAGE_KEY_S_SUB))) { s_set.sub = t->value->int32; any = true; }
@@ -738,8 +741,8 @@ static void inbox(DictionaryIterator *it, void *ctx) {
   sanitise();
   if (memcmp(&old, &s_set, sizeof old) == 0) return;  // the phone repeats the settings with every reading
   persist_write_data(KEY_SETTINGS, &s_set, sizeof s_set);
-  APP_LOG(APP_LOG_LEVEL_INFO, "settings: dial %02x ink %d date %d secs %d chrono %d sub %d half %d", s_set.dial, s_set.ink, s_set.date, s_set.secs, s_set.chrono, s_set.sub, s_set.half);
-  if (old.sub != s_set.sub || old.half != s_set.half || old.left != s_set.left) {
+  APP_LOG(APP_LOG_LEVEL_INFO, "settings: dial %02x ink %d date %d secs %d chrono %d sub %d hours %d", s_set.dial, s_set.ink, s_set.date, s_set.secs, s_set.chrono, s_set.sub, s_set.hours);
+  if (old.sub != s_set.sub || old.hours != s_set.hours || old.left != s_set.left) {
     wipe_stop();
     load_print();
     load_sub(0);

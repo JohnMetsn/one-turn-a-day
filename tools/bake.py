@@ -135,44 +135,47 @@ def scales(d, comb, inset, cap, ring, bar_w, bar_in):
 
 NARROW = .87  # the original numerals are heavy but compact
 
-# The 12-hour dial is the same design: every even hour of the day sits where its half stands on an ordinary clock.
-def numeral(h, half): return str(h // 2 if half else h)
-def words(half): return ('TWELVE', 'TWO TURNS A DAY') if half else ('TWENTY FOUR', 'ONE TURN A DAY')
+# Three dials of one design, called '' (24 hours, midnight on top), '12' and 'noon' (24 hours, noon on top).
+# On the 12-hour one every even hour of the day sits where its half stands on an ordinary clock.
+def numeral(h, dial): return str(h // 2 if dial == '12' else h)
+def words(dial): return ('TWELVE', 'TWO TURNS A DAY') if dial == '12' else ('TWENTY FOUR', 'ONE TURN A DAY')
+def side(dial): return -1 if dial == 'noon' else 1  # noon on top: every numeral moves straight across the centre
 
-def gabbro(kind, crop=None, half=False):
+def gabbro(kind, crop=None, dial=''):
     d = Dial(260, 260); R = 130
     scales(d, (3, 8), 16, 10.4, 23.4, 5, 32)
     for s in (-1, 1): d.line((s * 104.5, 0), (s * 97, 0), 7)
     for h in (24, 2, 4, 8, 10, 12, 14, 16, 20, 22):
         rr = {4: .71, 8: .71, 20: .68, 16: .68}.get(h, .685) * R
-        x, y = math.sin(math.radians(h * 15)) * rr, -math.cos(math.radians(h * 15)) * rr
-        y += {20: -1, 4: -1, 16: 2, 8: 2}.get(h, 0)
-        d.text(numeral(h, half), x, y, BLACK, 21.5, track=-.6, sx=NARROW)
+        x, y = side(dial) * math.sin(math.radians(h * 15)) * rr, -side(dial) * math.cos(math.radians(h * 15)) * rr
+        if h in (4, 8, 16, 20): y += -1 if y < 0 else 2
+        d.text(numeral(h, dial), x, y, BLACK, 21.5, track=-.6, sx=NARROW)
     d.subdial(-58, 0, 33, ('60', '20', '40'), 8.4, 12)
     if kind == 'minutes': d.subdial(58, 0, 33, ('30', '10', '20'), 8.4, 30)
     elif kind == 'date': d.circle(58, 0, 33, 1.3)  # the watch writes the day inside
     else: d.gauge(58, 0, 33, kind, 8.4)
-    d.arc_text(words(half)[0], 60, 9, .8)
+    d.arc_text(words(dial)[0], 60, 9, .8)
     d.text('HOURS', 0, -44, SERIF, 7.4, track=1)
-    d.text(words(half)[1], 0, 50, SERIF, 7.6, track=.5)
-    return d.save('gabbro12' if half else 'gabbro', crop)
+    d.text(words(dial)[1], 0, 50, SERIF, 7.6, track=.5)
+    return d.save('gabbro' + dial, crop)
 
-def emery(kind, crop=None, half=False):
+def emery(kind, crop=None, dial=''):
     d = Dial(200, 228, corner=34)
     scales(d, (2.2, 6.4), 14, 9, 20.6, 4.6, 27)
     for s in (-1, 1): d.line((s * 77.5, 0), (s * 72, 0), 6)
     for h, x, y in ((24, 0, -79), (2, 45, -79), (4, 66, -41), (8, 66, 41), (10, 45, 79), (12, 0, 79), (14, -45, 79), (16, -61, 41), (20, -60, -41), (22, -45, -79)):
-        d.text(numeral(h, half), x, y, BLACK, 21.5, track=-.6, sx=NARROW)
+        d.text(numeral(h, dial), x * side(dial), y * side(dial), BLACK, 21.5, track=-.6, sx=NARROW)
     d.subdial(-43.5, 0, 26.5, ('60', '20', '40'), 7.4, 12)
     if kind == 'minutes': d.subdial(43.5, 0, 26.5, ('30', '10', '20'), 7.4, 30)
     elif kind == 'date': d.circle(43.5, 0, 26.5, 1.3)
     else: d.gauge(43.5, 0, 26.5, kind, 7.4)
-    d.arc_text(words(half)[0], 55, 7.6, .5)
+    d.arc_text(words(dial)[0], 55, 7.6, .5)
     d.text('HOURS', 0, -39.5, SERIF, 6.6, track=1)
-    d.text(words(half)[1], 0, 57.5, SERIF, 7, track=.4)
-    return d.save('emery12' if half else 'emery', crop)
+    d.text(words(dial)[1], 0, 57.5, SERIF, 7, track=.4)
+    return d.save('emery' + dial, crop)
 
 for f, name, crop in ((gabbro, 'gabbro', (154, 97, 68, 68)), (emery, 'emery', (114, 85, 58, 58))):  # SUB_* in main.c
-    f(KINDS[0]); f(KINDS[0], half=True)
-    assert f(KINDS[0], crop) == f(KINDS[0], crop, True), 'the subdial patches must fit both dials'
+    for dial in ('', '12', 'noon'):
+        f(KINDS[0], dial=dial)
+        assert f(KINDS[0], crop) == f(KINDS[0], crop, dial), 'the subdial patches must fit every dial'
     open(os.path.join(ROOT, 'resources/data', f'subs_{name}.bin'), 'wb').write(b''.join(f(k, crop) for k in KINDS))

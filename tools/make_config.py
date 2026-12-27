@@ -1,4 +1,4 @@
-"""Packs both baked dials (2 bits per pixel) into config.html for the live preview."""
+"""Packs the baked dials (2 bits per pixel) into config.html for the live preview."""
 import base64, os
 R = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..')
 def art(name):
@@ -7,6 +7,7 @@ def art(name):
     px = [0 if n > 3 else n for n in px]  # the page rounds the corners itself
     return base64.b64encode(bytes(px[i] << 6 | px[i + 1] << 4 | px[i + 2] << 2 | px[i + 3] for i in range(0, len(px), 4))).decode()
 t = open(R + '/tools/config.template.html').read().replace('@@EMERY@@', art('dial_emery')).replace('@@GABBRO@@', art('dial_gabbro'))
+t = t.replace('@@EMERYNOON@@', art('dial_emerynoon')).replace('@@GABBRONOON@@', art('dial_gabbronoon'))
 t = t.replace('@@EMERY12@@', art('dial_emery12')).replace('@@GABBRO12@@', art('dial_gabbro12'))
 t = t.replace('@@EMERY_SUBS@@', art('subs_emery')).replace('@@GABBRO_SUBS@@', art('subs_gabbro'))
 open(R + '/config.html', 'w').write(t); print('config.html', len(t))

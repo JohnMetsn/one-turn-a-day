@@ -136,8 +136,8 @@ button:focus-visible,.sw input:focus-visible{outline:3px solid var(--fg);outline
 </main>
 <script>
 // w, h, subdial offset, date y/w/h, digits, chrono, hub, then hands: tail, base, widest at, width, length, tip, edge, slit from/to (as in main.c)
-var FACES={emery:{rgb:1,art:"@@EMERY@@",art12:"@@EMERY12@@",subs:"@@EMERY_SUBS@@",pt:[114,85,58],w:200,h:228,sx:43,lx:[27,29.5,27.8],dy:79,dw:37,dh:27,df:23,cl:104,hub:10,hr:[0,4,33,17,62,3,4,13,54],mi:[0,4,45,12,84,3,3,14,73],sm:[6,3,12,8,22,2,2,5,19]},
-gabbro:{art:"@@GABBRO@@",art12:"@@GABBRO12@@",subs:"@@GABBRO_SUBS@@",pt:[154,97,68],w:260,h:260,sx:58,lx:[38,34,34.3],dy:90,dw:38,dh:28,df:24,cl:119,hub:12,hr:[0,5,40,20,74,3,4,16,65],mi:[0,5,56,14,106,3,3,17,92],sm:[8,3,15,9,27,2,2,7,23]}},F=FACES.emery;
+var FACES={emery:{rgb:1,art:"@@EMERY@@",art12:"@@EMERY12@@",noon:"@@EMERYNOON@@",subs:"@@EMERY_SUBS@@",pt:[114,85,58],w:200,h:228,sx:43,lx:[27,29.5,27.8],dy:79,dw:37,dh:27,df:23,cl:104,hub:10,hr:[0,4,33,17,62,3,4,13,54],mi:[0,4,45,12,84,3,3,14,73],sm:[6,3,12,8,22,2,2,5,19]},
+gabbro:{art:"@@GABBRO@@",art12:"@@GABBRO12@@",noon:"@@GABBRONOON@@",subs:"@@GABBRO_SUBS@@",pt:[154,97,68],w:260,h:260,sx:58,lx:[38,34,34.3],dy:90,dw:38,dh:28,df:24,cl:119,hub:12,hr:[0,5,40,20,74,3,4,16,65],mi:[0,5,56,14,106,3,3,17,92],sm:[8,3,15,9,27,2,2,7,23]}},F=FACES.emery;
 var PRE=[['Orange','#FF5500'],['Yellow','#FFAA00'],['Red','#AA0000'],['Racing green','#005500'],['Teal','#005555'],['Navy','#000055'],['Blue','#0055AA'],['Ivory','#FFFFAA'],['White','#FFFFFF'],['Black','#000000']];
 var S={dial:'#FF5500',ink:0,date:1,secs:1,chrono:1,step:0,sub:0,light:2,rot:0,rotset:1023,hours:0,left:0,lamp:1},px=null;
 function $(id){return document.getElementById(id);}
@@ -173,7 +173,7 @@ function leaf(g,x,a,f,e,gap,body,slit){shape(g,x,a,[[-f[0],f[1]/2+e],[f[2],f[3]/
 function draw(cv,bare){
   var g=(cv||$('cv')).getContext('2d',{willReadFrequently:true}),W=F.w,H=F.h,N=W*H,d=rgb(current()),w=white(d),k=w?[3,3,3]:[0,0,0],p=[],i,j,X=W/2,Y=H/2,L='#ffffaa';
   for(i=0;i<4;i++)p.push([0,1,2].map(function(c){return Math.floor((d[c]*(3-i)+k[c]*i+1)/3)*85;}));
-  if(!px||px.hours!==S.hours+'/'+S.left){var s=atob(S.hours?F.art12:F.art);px=new Uint8Array(N);px.hours=S.hours+'/'+S.left;for(i=0;i<s.length;i++)for(j=0;j<4;j++)px[i*4+j]=s.charCodeAt(i)>>(6-2*j)&3;}
+  if(!px||px.hours!==S.hours+'/'+S.left){var s=atob([F.art,F.art12,F.noon][S.hours]);px=new Uint8Array(N);px.hours=S.hours+'/'+S.left;for(i=0;i<s.length;i++)for(j=0;j<4;j++)px[i*4+j]=s.charCodeAt(i)>>(6-2*j)&3;}
   var q=F.pt,z=q[2],sb=atob(F.subs),l=F.lx;
   [S.sub,S.left-1].forEach(function(v,side){if(v<0)return;var o=(v===8?9:v===7&&degF?8:v)*z*z,x0=side?l[0]:q[0];
     for(j=0;j<z;j++)for(i=0;i<z;i++){var a=i+.5-l[1],b=j+.5-z/2,n=o+j*z+i;if(a*a+b*b<=l[2]*l[2])px[(q[1]+j)*W+x0+i]=sb.charCodeAt(n>>2)>>(6-2*(n&3))&3;}});
@@ -189,7 +189,7 @@ function draw(cv,bare){
     hand(e[0],e[1],F.sm,1);disc(e[0],4,ink);});
   function long(a){shape(g,X,a,[[0,.5],[F.cl,.5]],ink);shape(g,X,a+.5,[[0,1],[F.hub*2,3],[F.hub*2.75,.5]],ink);}
   if(S.chrono===1)long(0);
-  hand(X,S.hours?h%12/12:h/24,F.hr,2);if(!bare)hand(X,m/60,F.mi,2);
+  hand(X,S.hours===1?h%12/12:(h+(S.hours?12:0))/24,F.hr,2);if(!bare)hand(X,m/60,F.mi,2);
   if(S.date){var x=X-F.dw/2,y=Y+F.dy-F.dh/2;g.fillStyle=ink;g.fillRect(x,y,F.dw,F.dh);g.fillStyle=w?'#000':'#fff';g.fillRect(x+2,y+2,F.dw-4,F.dh-4);
     g.fillStyle=ink;g.font='900 '+F.df+'px Inter,Arial,sans-serif';g.textAlign='center';g.textBaseline='middle';g.fillText(t.getDate(),X,Y+F.dy+1);}
   if(S.chrono===2)long(sec);
@@ -265,14 +265,14 @@ ALL.forEach(function(h){var n=make('button');n.type='button';n.setAttribute('ari
 $('more').onclick=function(){var o=$('chart').hidden;$('chart').hidden=!o;this.setAttribute('aria-expanded',o);
   if(o)$('all').scrollIntoView({block:'nearest',behavior:still()?'auto':'smooth'});};
 seg('mode',[[0,'One colour'],[1,'Take turns']],function(v){if(v)S.rot=every;else{every=S.rot||every;S.rot=0;}warned=0;save();});
-seg('hours',[[0,'24 hours'],[1,'12 hours']],function(v){halt();S.hours=v;save();});
+seg('hours',[[0,'24 hours'],[2,'Noon on top'],[1,'12 hours']],function(v){halt();S.hours=v;save();});
 seg('rot',[[1,'Hour'],[2,'Day'],[3,'Week']]);
 seg('ink',[[0,'Auto'],[1,'Black'],[2,'White']]);
 seg('light',[[2,'Dial colour'],[1,'White'],[0,'Normal']]);
 seg('secs',[[0,'Off'],[1,'When I look'],[2,'Always']]);
 ['date','step','lamp'].forEach(function(k){$(k).onchange=function(){S[k]=$(k).checked?1:0;save();};});
 
-var HINT={hours:['The hour hand goes round once a day. Midnight is at the top, noon at the bottom.','The usual clock face.'],
+var HINT={hours:['The hour hand goes round once a day. Midnight is at the top, noon at the bottom.','The usual clock face.','A 24-hour dial that follows the sun. Noon is at the top, midnight at the bottom.'],
   ink:['Picks whichever is easier to read on your dial colour.','',''],
   light:['The watch’s own light, a cool blue-white. Warm dials look pale in it.','The same balanced white for every dial.','The light is tinted to suit your dial colour.'],
   chrono:['','Rests at 60, as on a stopped chronograph.','Counts the seconds in the middle of the dial.'],
@@ -336,7 +336,7 @@ function show(move){var r=!!S.rot,own=!PRE.some(function(p){return p[1]===S.dial
   chart.forEach(function(t){paint(t[0],t[1]);pressed(t[0],!r&&S.dial===t[1]);});
   hint('tenhint',!r?'':warned?'At least two colours have to stay in.':'Tap a colour to leave it out or bring it back.');$('tenhint').classList.toggle('hot',!!warned);
   paint($('more'),S.dial);$('more').firstChild.hidden=!own;$('more').lastChild.textContent=own?'All 64 colours: '+name(S.dial):'All 64 colours';
-  $('kind').textContent=S.hours?'12-hour dial':'24-hour dial';hint('hourhint',HINT.hours[S.hours]);hint('datehint','Takes the place of the '+(S.hours?6:12)+'.');
+  $('kind').textContent=S.hours===1?'12-hour dial':'24-hour dial';hint('hourhint',HINT.hours[S.hours]);hint('datehint','Takes the place of the '+[12,6,24][S.hours]+'.');
   hint('inkhint',HINT.ink[S.ink]);hint('lighthint',HINT.light[S.light]);hint('secshint',HINT.secs[S.secs]);hint('chronohint',HINT.chrono[S.chrono]);hint('subhint',sel()<0?'':SUBS[sel()][1]);
   ['date','step','lamp'].forEach(function(k){$(k).checked=!!S[k];});
   head();refresh(move);}

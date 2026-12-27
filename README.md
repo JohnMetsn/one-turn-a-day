@@ -11,7 +11,7 @@ chronographs: midnight at the top, noon at the bottom, and an hour hand that mak
 
 - **A dial drawn for each watch:** a full rectangular one on Time 2 and a round one on Round 2.
 - **Any dial colour.** Ten picks, or all 64 colours your Pebble can show. Numerals and hands adapt to stay readable.
-- **24 or 12 hours,** same design.
+- **24 or 12 hours,** same design. The 24-hour dial can also have noon on top, so the hour hand follows the sun.
 - **A new colour every hour, day or week,** if you like. The minute hand wipes the new colour in, and it waits until
   you look.
 - **A backlight that suits the dial** (Time 2 only). The watch's own light is a cool white that turns warm dials pale,

@@ -1,7 +1,7 @@
 {
   "name": "one-turn-a-day",
   "author": "John Metsn",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "keywords": ["pebble-app"],
   "dependencies": {},
   "pebble": {
@@ -25,6 +25,8 @@
         { "type": "raw", "name": "DIAL", "file": "data/dial_gabbro.bin", "targetPlatforms": ["gabbro"] },
         { "type": "raw", "name": "DIAL12", "file": "data/dial_emery12.bin", "targetPlatforms": ["emery"] },
         { "type": "raw", "name": "DIAL12", "file": "data/dial_gabbro12.bin", "targetPlatforms": ["gabbro"] },
+        { "type": "raw", "name": "DIALNOON", "file": "data/dial_emerynoon.bin", "targetPlatforms": ["emery"] },
+        { "type": "raw", "name": "DIALNOON", "file": "data/dial_gabbronoon.bin", "targetPlatforms": ["gabbro"] },
         { "type": "raw", "name": "SUBS", "file": "data/subs_emery.bin", "targetPlatforms": ["emery"] },
         { "type": "raw", "name": "SUBS", "file": "data/subs_gabbro.bin", "targetPlatforms": ["gabbro"] },
         { "type": "font", "name": "DATE_23", "file": "fonts/Inter-Black.ttf", "characterRegex": "[0-9]", "targetPlatforms": ["emery"] },
