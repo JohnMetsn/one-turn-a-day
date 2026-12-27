@@ -1,0 +1,35 @@
+{
+  "name": "one-turn-a-day",
+  "author": "John Metsn",
+  "version": "1.0.1",
+  "keywords": ["pebble-app"],
+  "dependencies": {},
+  "pebble": {
+    "displayName": "One Turn a Day",
+    "uuid": "a53fc38a-b105-47fb-86d4-c24df79d1166",
+    "sdkVersion": "3",
+    "enableMultiJS": true,
+    "targetPlatforms": ["emery", "gabbro"],
+    "watchapp": { "watchface": true },
+    "capabilities": ["configurable", "health"],
+    "configPage": "config.html",
+    "messageKeys": ["HELLO", "S_DIAL", "S_INK", "S_DATE", "S_SECS", "S_CHRONO", "S_STEP", "S_SUB", "S_LIGHT", "S_ROT", "S_ROTSET", "S_HOURS", "P_KIND", "P_VAL", "P_EVENT", "S_LEFT", "L_KIND", "L_VAL", "L_EVENT"],
+    "usesPermissions": [
+      { "name": "Location", "reason": "To show rain, UV or temperature on a small dial", "required": false },
+      { "name": "Health", "reason": "To show your steps today on a small dial", "required": false },
+      { "name": "Calendar", "reason": "To count down to your next event on a small dial", "required": false }
+    ],
+    "resources": {
+      "media": [
+        { "type": "raw", "name": "DIAL", "file": "data/dial_emery.bin", "targetPlatforms": ["emery"] },
+        { "type": "raw", "name": "DIAL", "file": "data/dial_gabbro.bin", "targetPlatforms": ["gabbro"] },
+        { "type": "raw", "name": "DIAL12", "file": "data/dial_emery12.bin", "targetPlatforms": ["emery"] },
+        { "type": "raw", "name": "DIAL12", "file": "data/dial_gabbro12.bin", "targetPlatforms": ["gabbro"] },
+        { "type": "raw", "name": "SUBS", "file": "data/subs_emery.bin", "targetPlatforms": ["emery"] },
+        { "type": "raw", "name": "SUBS", "file": "data/subs_gabbro.bin", "targetPlatforms": ["gabbro"] },
+        { "type": "font", "name": "DATE_23", "file": "fonts/Inter-Black.ttf", "characterRegex": "[0-9]", "targetPlatforms": ["emery"] },
+        { "type": "font", "name": "DATE_24", "file": "fonts/Inter-Black.ttf", "characterRegex": "[0-9]", "targetPlatforms": ["gabbro"] }
+      ]
+    }
+  }
+}
