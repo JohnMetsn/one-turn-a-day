@@ -19,8 +19,10 @@ chronographs: midnight at the top, noon at the bottom, and an hour hand that mak
   so the face balances it for each colour. You can turn that off.
 - **Light when you look.** Raise your wrist in the dark and the backlight comes on, no shaking needed. It keeps to your watch's
   own backlight settings and stays off in Quiet Time and while you sleep. You can switch it off.
-- **Two small dials, your choice:** watch battery, phone battery, chance of rain, UV index, next event, minutes, date,
+- **Two small dials, or three, your choice:** watch battery, phone battery, chance of rain, UV index, next event, minutes, date,
   temperature or steps. The left one starts as running seconds.
+- **A third small dial** below the centre if you want one. It is off by default and takes the place of the words there. Without the date window it is as
+  large as the other two and also takes the place of the numeral at the bottom.
 - **Seconds your way:** on the left dial or as a long central hand, when you look, always, or never.
 - **A date window** at the bottom of the dial.
 - **Your own words on the dial.** Write what you like above and below the centre, keep the original words, or switch either

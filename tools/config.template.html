@@ -118,6 +118,7 @@ button:focus-visible,.sw input:focus-visible{outline:3px solid var(--fg);outline
 <section><h2>Small dials</h2>
   <div class="seg" id="side" role="radiogroup" aria-label="Which small dial"></div>
   <div class="item" id="leftbox"><h3 id="hm">Left dial shows</h3><div class="seg" id="lmode" role="radiogroup" aria-labelledby="hm"></div></div>
+  <div class="item" id="lowbox"><h3 id="hw">Bottom dial</h3><div class="seg" id="lowmode" role="radiogroup" aria-labelledby="hw"></div><p class="hint" id="lowhint"></p></div>
   <div class="box" id="grid"><div class="dials" id="sub" role="radiogroup" aria-label="What the small dial shows"></div></div>
   <p class="hint" id="subhint"></p><p class="stat" id="substat" role="status"></p>
 </section>
@@ -131,7 +132,7 @@ button:focus-visible,.sw input:focus-visible{outline:3px solid var(--fg);outline
 <section><h2>Words on the dial</h2>
   <div class="item"><h3 id="ht">Top</h3><div class="seg" id="top_" role="radiogroup" aria-labelledby="ht"></div>
     <input type="text" id="toptext" maxlength="40" autocomplete="off" autocapitalize="characters" spellcheck="false" enterkeyhint="done" aria-label="Your words at the top"><p class="hint" id="tophint"></p></div>
-  <div class="item"><h3 id="hb">Bottom</h3><div class="seg" id="bottom_" role="radiogroup" aria-labelledby="hb"></div>
+  <div class="item"><h3 id="hb">Bottom</h3><p class="hint" id="lowwords" hidden>The bottom small dial covers these words. They come back when you turn it off.</p><div class="seg" id="bottom_" role="radiogroup" aria-labelledby="hb"></div>
     <input type="text" id="bottomtext" maxlength="40" autocomplete="off" autocapitalize="characters" spellcheck="false" enterkeyhint="done" aria-label="Your words at the bottom"><p class="hint" id="bottomhint"></p></div>
 </section>
 <section><h2>Hands and date</h2>
@@ -144,12 +145,12 @@ button:focus-visible,.sw input:focus-visible{outline:3px solid var(--fg);outline
 </main>
 <script>
 // w, h, subdial offset, date y/w/h, digits, chrono, hub, then hands: tail, base, widest at, width, length, tip, edge, slit from/to (as in main.c)
-var FACES={emery:{rgb:1,art:"@@EMERY@@",art12:"@@EMERY12@@",noon:"@@EMERYNOON@@",zero:"@@EMERY_ZERO@@",zp:[78,22,179],subs:"@@EMERY_SUBS@@",pt:[114,85,58],words:"@@EMERY_WORDS@@",w:200,h:228,sx:43,lx:[27,29.5,27.8],dy:79,dw:37,dh:27,df:23,cl:104,hub:10,hr:[0,4,33,17,62,3,4,13,54],mi:[0,4,45,12,84,3,3,14,73],sm:[6,3,12,8,22,2,2,5,19]},
-gabbro:{art:"@@GABBRO@@",art12:"@@GABBRO12@@",noon:"@@GABBRONOON@@",zero:"@@GABBRO_ZERO@@",zp:[108,27,205],subs:"@@GABBRO_SUBS@@",pt:[154,97,68],words:"@@GABBRO_WORDS@@",w:260,h:260,sx:58,lx:[38,34,34.3],dy:90,dw:38,dh:28,df:24,cl:119,hub:12,hr:[0,5,40,20,74,3,4,16,65],mi:[0,5,56,14,106,3,3,17,92],sm:[8,3,15,9,27,2,2,7,23]},
-small:{art:"@@FLINT@@",art12:"@@FLINT12@@",noon:"@@FLINTNOON@@",zero:"@@FLINT_ZERO@@",zp:[52,14,130],zs:[40,24],subs:"@@FLINT_SUBS@@",pt:[83,63,42],words:"@@FLINT_WORDS@@",w:144,h:168,sx:32,lx:[19,21,20],dy:58,dw:27,dh:19,df:17,cl:72,hub:7,hr:[0,3,24,15,44,3,3,10,40],mi:[0,3,32,9,58,2,3,10,54],sm:[4,2,8,6,16,2,3,4,13]},
-chalk:{art:"@@CHALK@@",art12:"@@CHALK12@@",noon:"@@CHALKNOON@@",zero:"@@CHALK_ZERO@@",zp:[70,18,138],zs:[40,24],subs:"@@CHALK_SUBS@@",pt:[106,66,48],words:"@@CHALK_WORDS@@",w:180,h:180,sx:40,lx:[26,24,23.25],dy:60,dw:27,dh:19,df:17,cl:77,hub:8,hr:[0,4,27,15,50,3,3,11,44],mi:[0,3,38,10,71,2,3,12,62],sm:[5,2,10,7,18,2,2,4,15]}},F=FACES.emery;
+var FACES={emery:{rgb:1,art:"@@EMERY@@",art12:"@@EMERY12@@",noon:"@@EMERYNOON@@",zero:"@@EMERY_ZERO@@",zp:[78,22,179],subs:"@@EMERY_SUBS@@",low:"@@EMERY_LOW@@",big:"@@EMERY_BIG@@",bm:"@@EMERY_BIGMASK@@",bg:[55,72,140,56,69],lo:[39,26],lh:[5,3,11,7,19,2,2,5,16],pt:[114,85,58],words:"@@EMERY_WORDS@@",w:200,h:228,sx:43,lx:[27,29.5,27.8],dy:79,dw:37,dh:27,df:23,cl:104,hub:10,hr:[0,4,33,17,62,3,4,13,54],mi:[0,4,45,12,84,3,3,14,73],sm:[6,3,12,8,22,2,2,5,19]},
+gabbro:{art:"@@GABBRO@@",art12:"@@GABBRO12@@",noon:"@@GABBRONOON@@",zero:"@@GABBRO_ZERO@@",zp:[108,27,205],subs:"@@GABBRO_SUBS@@",low:"@@GABBRO_LOW@@",big:"@@GABBRO_BIG@@",bm:"@@GABBRO_BIGMASK@@",bg:[56,98,156,64,82],lo:[46,27],lh:[6,3,11,8,20,2,2,6,16],pt:[154,97,68],words:"@@GABBRO_WORDS@@",w:260,h:260,sx:58,lx:[38,34,34.3],dy:90,dw:38,dh:28,df:24,cl:119,hub:12,hr:[0,5,40,20,74,3,4,16,65],mi:[0,5,56,14,106,3,3,17,92],sm:[8,3,15,9,27,2,2,7,23]},
+small:{art:"@@FLINT@@",art12:"@@FLINT12@@",noon:"@@FLINTNOON@@",zero:"@@FLINT_ZERO@@",zp:[52,14,130],zs:[40,24],subs:"@@FLINT_SUBS@@",low:"@@FLINT_LOW@@",big:"@@FLINT_BIG@@",bm:"@@FLINT_BIGMASK@@",bg:[45,50,107,44,51],lo:[28,19],lh:[4,2,7,6,14,2,3,4,11],pt:[83,63,42],words:"@@FLINT_WORDS@@",w:144,h:168,sx:32,lx:[19,21,20],dy:58,dw:27,dh:19,df:17,cl:72,hub:7,hr:[0,3,24,15,44,3,3,10,40],mi:[0,3,32,9,58,2,3,10,54],sm:[4,2,8,6,16,2,3,4,13]},
+chalk:{art:"@@CHALK@@",art12:"@@CHALK12@@",noon:"@@CHALKNOON@@",zero:"@@CHALK_ZERO@@",zp:[70,18,138],zs:[40,24],subs:"@@CHALK_SUBS@@",low:"@@CHALK_LOW@@",big:"@@CHALK_BIG@@",bm:"@@CHALK_BIGMASK@@",bg:[41,68,110,44,60],lo:[29,20],lh:[4,2,8,6,15,2,2,4,12],pt:[106,66,48],words:"@@CHALK_WORDS@@",w:180,h:180,sx:40,lx:[26,24,23.25],dy:60,dw:27,dh:19,df:17,cl:77,hub:8,hr:[0,4,27,15,50,3,3,11,44],mi:[0,3,38,10,71,2,3,12,62],sm:[5,2,10,7,18,2,2,4,15]}},F=FACES.emery;
 var PRE=[['Orange','#FF5500'],['Yellow','#FFAA00'],['Red','#AA0000'],['Racing green','#005500'],['Teal','#005555'],['Navy','#000055'],['Blue','#0055AA'],['Ivory','#FFFFAA'],['White','#FFFFFF'],['Black','#000000']];
-var S={dial:'#FF5500',ink:0,date:1,secs:1,chrono:1,step:0,sub:0,light:2,rot:0,rotset:1023,hours:0,left:0,lamp:1,zero:0,top:0,bottom:0,toptext:'',bottomtext:''},px=null;
+var S={dial:'#FF5500',ink:0,date:1,secs:1,chrono:1,step:0,sub:0,light:2,rot:0,rotset:1023,hours:0,left:0,lamp:1,zero:0,top:0,bottom:0,toptext:'',bottomtext:'',low:0},px=null;
 function $(id){return document.getElementById(id);}
 function rgb(h){var v=parseInt(h.slice(1),16);return[(v>>16)/85,(v>>8&255)/85,(v&255)/85].map(Math.floor);}
 function white(d){return S.ink===1?false:S.ink===2?true:d[0]*30+d[1]*59+d[2]*11<110;}
@@ -243,36 +244,42 @@ function letter(X,n){var t=n?S.bottomtext:S.toptext,key=[X.w,X.h,n,t].join('|');
   return made[key]={px:out,text:fit,all:fit===clean(X,t)&&fit.length>=t.toUpperCase().replace(/\s+/g,' ').trim().length};}
 // For the phone script: all kinds of screens, two bits a pixel, as hex
 function own(){if(S.top!==2&&S.bottom!==2)return null;var all={};for(var n in FACES){var o='';[0,1].forEach(function(k){var p=letter(FACES[n],k).px;for(var i=0;i<p.length;i+=4)o+=('0'+(p[i]<<6|p[i+1]<<4|p[i+2]<<2|p[i+3]).toString(16)).slice(-2);});all[n]=o;}return all;}
+// Without the date window the bottom dial is as large as the others and the numeral there makes way
+function big(){return S.low&&!S.date;}
 function css(c){return'rgb('+c.map(function(v){return v*85;}).join(',')+')';}
 // The older rectangular watches share one drawing; three of them are black and white
-function face(n){F=FACES[/^(aplite|basalt|diorite|flint)$/.test(n)?'small':n]||FACES.emery;F.bw=/^(aplite|diorite|flint)$/.test(n);F.quiet=/^(aplite|basalt|chalk|diorite)$/.test(n);F.nosteps=n==='aplite';px=null;var c=$('cv');c.width=F.w;c.height=F.h;c.className=F.w===F.h?'round':'';}
+function face(n){F=FACES[/^(aplite|basalt|diorite|flint)$/.test(n)?'small':n]||FACES.emery;F.bw=/^(aplite|diorite|flint)$/.test(n);F.quiet=/^(aplite|basalt|chalk|diorite)$/.test(n);F.nosteps=n==='aplite';F.nopeek=n==='aplite'||n==='chalk';px=null;var c=$('cv');c.width=F.w;c.height=F.h;c.className=F.w===F.h?'round':'';}
 // A symmetric outline and the leaf hand made of it: gap, body and, on light dials, the lume inside
-function shape(g,x,a,q,col){g.save();g.translate(x,F.h/2);g.rotate(a*2*Math.PI);g.fillStyle=col;g.beginPath();
+function shape(g,x,a,q,col,y){g.save();g.translate(x,F.h/2+(y||0));g.rotate(a*2*Math.PI);g.fillStyle=col;g.beginPath();
   q.concat(q.slice().reverse().map(function(o){return[o[0],-o[1]];})).forEach(function(o){g.lineTo(o[1],-o[0]);});g.fill();g.restore();}
-function leaf(g,x,a,f,e,gap,body,slit){shape(g,x,a,[[-f[0],f[1]/2+e],[f[2],f[3]/2+e],[f[4]+e,f[5]/2+e]],gap);shape(g,x,a,[[-f[0],f[1]/2],[f[2],f[3]/2],[f[4],f[5]/2]],body);
-  if(slit)shape(g,x,a,[[f[7],.75],[f[2],f[3]/2-f[6]],[f[8],.4]],slit);}
+function leaf(g,x,a,f,e,gap,body,slit,y){shape(g,x,a,[[-f[0],f[1]/2+e],[f[2],f[3]/2+e],[f[4]+e,f[5]/2+e]],gap,y);shape(g,x,a,[[-f[0],f[1]/2],[f[2],f[3]/2],[f[4],f[5]/2]],body,y);
+  if(slit)shape(g,x,a,[[f[7],.75],[f[2],f[3]/2-f[6]],[f[8],.4]],slit,y);}
 // The whole dial; for the wipe on another canvas and without the minute hand
 function draw(cv,bare){
   var g=(cv||$('cv')).getContext('2d',{willReadFrequently:true}),W=F.w,H=F.h,N=W*H,d=tone(current()),w=F.bw?!d[0]:white(d),k=w?[3,3,3]:[0,0,0],p=[],i,j,X=W/2,Y=H/2,L=F.bw?'#fff':'#ffffaa',zs=F.zs||[44,28];
   for(i=0;i<4;i++)p.push([0,1,2].map(function(c){return Math.floor((d[c]*(3-i)+k[c]*i+1)/3)*85;}));
-  var key=[S.hours,S.left,S.zero,S.top,S.bottom,S.toptext,S.bottomtext].join('/');if(!px||px.hours!==key){var s=atob([F.art,F.art12,F.noon][S.hours]);px=new Uint8Array(N);px.hours=key;for(i=0;i<s.length;i++)for(j=0;j<4;j++)px[i*4+j]=s.charCodeAt(i)>>(6-2*j)&3;
-    F.words.forEach(function(r){if(r[0]>H/2?S.bottom:S.top)px.fill(0,r[0]*W+r[1],r[0]*W+r[2]);});
-    [0,1].forEach(function(n){if((n?S.bottom:S.top)!==2)return;var b=F.box[n],o=letter(F,n).px;for(i=0;i<o.length;i++)if(o[i])px[(b[1]+Math.floor(i/b[2]))*W+b[0]+i%b[2]]=o[i];});
+  var bot=S.low?1:S.bottom,key=[S.hours,S.left,S.low,S.date,S.zero,S.top,bot,S.toptext,S.bottomtext].join('/');if(!px||px.hours!==key){var s=atob([F.art,F.art12,F.noon][S.hours]);px=new Uint8Array(N);px.hours=key;for(i=0;i<s.length;i++)for(j=0;j<4;j++)px[i*4+j]=s.charCodeAt(i)>>(6-2*j)&3;
+    F.words.forEach(function(r){if(r[0]>H/2?bot:S.top)px.fill(0,r[0]*W+r[1],r[0]*W+r[2]);});
+    [0,1].forEach(function(n){if((n?bot:S.top)!==2)return;var b=F.box[n],o=letter(F,n).px;for(i=0;i<o.length;i++)if(o[i])px[(b[1]+Math.floor(i/b[2]))*W+b[0]+i%b[2]]=o[i];});
     if(S.zero&&S.hours!==1)for(s=atob(F.zero),j=0;j<zs[1];j++)for(i=0;i<zs[0];i++){var n0=((S.hours?zs[1]:0)+j)*zs[0]+i;px[(F.zp[S.hours?2:1]+j)*W+F.zp[0]+i]=s.charCodeAt(n0>>2)>>(6-2*(n0&3))&3;}}
   var q=F.pt,z=q[2],sb=atob(F.subs),l=F.lx;
   [S.sub,S.left-1].forEach(function(v,side){if(v<0)return;var o=(v===8?9:v===7&&degF?8:v)*z*z,x0=side?l[0]:q[0];
     for(j=0;j<z;j++)for(i=0;i<z;i++){var a=i+.5-l[1],b=j+.5-z/2,n=o+j*z+i;if(a*a+b*b<=l[2]*l[2])px[(q[1]+j)*W+x0+i]=sb.charCodeAt(n>>2)>>(6-2*(n&3))&3;}});
+  if(big()){var bv=S.low-1,bg=F.bg,bb=atob(F.big),bm=atob(F.bm),b0=(bv===8?9:bv===7&&degF?8:bv)*bg[3]*bg[4];
+    for(i=0;i<bg[3]*bg[4];i++)if(bm.charCodeAt(i>>2)>>(6-2*(i&3))&3)px[(bg[2]+Math.floor(i/bg[3]))*W+bg[1]+i%bg[3]]=bb.charCodeAt((b0+i)>>2)>>(6-2*((b0+i)&3))&3;}
+  else if(S.low){var lv=S.low-1,ls=2*F.lo[1],lb=atob(F.low),l0=(lv===8?9:lv===7&&degF?8:lv)*ls*ls;
+    for(j=0;j<ls;j++)for(i=0;i<ls;i++){var la=i+.5-ls/2,lc=j+.5-ls/2,ln=l0+j*ls+i;if(la*la+lc*lc<=(ls/2-.5)*(ls/2-.5))px[(H/2+F.lo[0]-ls/2+j)*W+W/2-ls/2+i]=lb.charCodeAt(ln>>2)>>(6-2*(ln&3))&3;}}
   var im=g.createImageData(W,H);
   for(i=0;i<N;i++){var c=p[px[i]];im.data[i*4]=c[0];im.data[i*4+1]=c[1];im.data[i*4+2]=c[2];im.data[i*4+3]=255;}
   g.putImageData(im,0,0);
   var ink=css(k),dial=css(d),t=new Date(),m=t.getMinutes(),h=t.getHours()+(S.step?0:m/60);
-  function disc(x,r,col){g.fillStyle=col;g.beginPath();g.arc(x,Y,r,0,7);g.fill();}
-  function hand(x,a,f,e){leaf(g,x,a,f,e,dial,w?L:'#000',!w&&d[0]+d[1]+d[2]<7&&L);}
+  function disc(x,r,col,y){g.fillStyle=col;g.beginPath();g.arc(x,Y+(y||0),r,0,7);g.fill();}
+  function hand(x,a,f,e,y){leaf(g,x,a,f,e,dial,w?L:'#000',!w&&d[0]+d[1]+d[2]<7&&L,y);}
   var sec=S.secs?t.getSeconds()/60:0;
-  [[X-F.sx,S.left?turn(S.left-1,t):sec,S.left-1],[X+F.sx,turn(S.sub,t),S.sub]].forEach(function(e){
-    if(e[2]===6){g.fillStyle=ink;g.font='900 '+F.df+'px Inter,Arial,sans-serif';g.textAlign='center';g.textBaseline='middle';g.fillText(t.getDate(),e[0],Y+1);return;}
-    hand(e[0],e[1],F.sm,1);disc(e[0],F.bw?2:4,ink);});
-  function long(a){shape(g,X,a,[[0,.5],[F.cl,.5]],ink);shape(g,X,a+.5,[[0,1],[F.hub*2,3],[F.hub*2.75,.5]],ink);}
+  [[X-F.sx,S.left?turn(S.left-1,t):sec,S.left-1,0,F.sm],[X+F.sx,turn(S.sub,t),S.sub,0,F.sm]].concat(S.low?[[X,turn(S.low-1,t),S.low-1,big()?F.bg[0]:F.lo[0],big()?F.sm:F.lh]]:[]).forEach(function(e){
+    if(e[2]===6){g.fillStyle=ink;g.font='900 '+F.df+'px Inter,Arial,sans-serif';g.textAlign='center';g.textBaseline='middle';g.fillText(t.getDate(),e[0],Y+e[3]+1);return;}
+    hand(e[0],e[1],e[4],1,e[3]);disc(e[0],F.bw?2:4,ink,e[3]);});
+  function long(a){shape(g,X,a,[[0,.5],[F.cl,.5]],ink);shape(g,X,a+.5,S.low&&S.date?[[0,1],[F.hub*1.44,2.5],[F.hub*1.75,.5]]:[[0,1],[F.hub*2,3],[F.hub*2.75,.5]],ink);}
   if(S.chrono===1)long(0);
   hand(X,S.hours===1?h%12/12:(h+(S.hours?12:0))/24,F.hr,2);if(!bare)hand(X,m/60,F.mi,2);
   if(S.date){var x=X-F.dw/2,y=Y+F.dy-F.dh/2;g.fillStyle=ink;g.fillRect(x,y,F.dw,F.dh);g.fillStyle=w?'#000':'#fff';g.fillRect(x+2,y+2,F.dw-4,F.dh-4);
@@ -374,12 +381,14 @@ var HINT={hours:['The hour hand goes round once a day. Midnight is at the top, n
   secs:['The hand rests at 60.','Runs for up to 15 seconds when you raise your wrist','Updates the screen every second and uses more battery.'],
   rot:['','Changes on the hour.','Changes at midnight.','Changes every Monday.']};
 var SUBS=[['Watch battery','In percent. Works without the phone.'],['Phone battery','In percent.'],['Chance of rain','In percent, for your first weather location.'],['UV index','For your first weather location.'],['Next event','Counts down the last 30 minutes before it starts.'],['Minutes','Minutes of the current half hour, as on a chronograph.'],['Date','The day of the month. You can turn off the date window below.'],['Temperature','For your first weather location, in the unit set in the Pebble app.'],['Steps today','Up to 10,000. Counted by the watch; needs Pebble Health turned on.']];
-// The left dial shows the seconds (S.left 0) or, like the right one, a reading (S.left = its number + 1)
-var side=1,kept=1;
-function sel(){return side?S.sub:S.left-1;}
-function set(v){if(side)S.sub=v;else S.left=v+1;save();status(0);}
-seg('side',[[0,'Left dial'],[1,'Right dial']],function(v){side=v;show();status(0);});
+// The left dial shows the seconds (S.left 0) or, like the right one, a reading (S.left = its number + 1).
+// The one at the bottom is off (S.low 0) or shows a reading, counted the same way
+var side=1,kept=1,keptlow=9;
+function sel(){return side===2?S.low-1:side?S.sub:S.left-1;}
+function set(v){if(side===2)S.low=v+1;else if(side)S.sub=v;else S.left=v+1;save();status(0);}
+seg('side',[[0,'Left'],[1,'Right'],[2,'Bottom']],function(v){side=v;show();status(0);});
 seg('lmode',[[0,'Seconds'],[1,'Something else']],function(v){if(!v)kept=S.left||kept;S.left=v?kept:0;save();status(0);});
+seg('lowmode',[[0,'Off'],[1,'On']],function(v){if(!v)keptlow=S.low||keptlow;S.low=v?(keptlow===9&&F.nosteps?1:keptlow):0;save();status(0);});
 seg('chrono',[[0,'Off'],[1,'At rest'],[2,'Seconds']]);
 SUBS.forEach(function(t,i){var l=radio($('sub'),'sub',i,set),d=make('div');d.appendChild(make('canvas'));l.appendChild(d);l.appendChild(make('span','',t[0]));});
 // The six small dials, drawn sharp for the phone with the geometry of gauge() and icon() in tools/bake.py:
@@ -423,8 +432,8 @@ function head(){var c=current(),on=ROT.filter(function(h,i){return S.rotset>>i&1
   hint('nexthint',S.rot&&on.length>1&&(!F.bw||S.rotset===160)?HINT.rot[S.rot]+' Next: '+name(on[(on.indexOf(c)+1)%on.length])+'.':'');thumbs();}
 // Puts S on the page
 function show(move){var r=!!S.rot,own=!PRE.some(function(p){return p[1]===S.dial;});
-  ['hours','ink','light','secs','chrono','rot'].forEach(function(k){check(k,S[k]);});check('sub',sel());check('side',side);check('lmode',S.left?1:0);
-  $('leftbox').hidden=!!side;$('grid').hidden=sel()<0;$('secsbox').hidden=S.left>0&&S.chrono!==2;check('mode',r?1:0);
+  ['hours','ink','light','secs','chrono','rot'].forEach(function(k){check(k,S[k]);});check('sub',sel());check('side',side);check('lmode',S.left?1:0);check('lowmode',S.low?1:0);$('lowbox').hidden=side!==2;hint('lowhint',S.low?'Takes the place of the words at the bottom.'+(S.date?' It gets bigger if you turn off the date window.':' Turn on the date window for a smaller one.')+(F.nopeek?'':' It hides while a notice covers the bottom of the screen.'):'A third small dial, below the centre.');$('lowwords').hidden=!S.low;
+  $('leftbox').hidden=side!==0;$('grid').hidden=sel()<0;$('secsbox').hidden=S.left>0&&S.chrono!==2;check('mode',r?1:0);
   $('every').hidden=!r;$('more').hidden=r||F.bw;$('inkbox').hidden=F.bw;$('chart').hidden=r||F.bw||$('more').getAttribute('aria-expanded')!=='true';
   $('ten').className='ten '+(r?'turns':'one');$('ten').setAttribute('aria-label',r?'Colours that take turns':'Dial colour');
   ten.forEach(function(t){paint(t[0],t[1]);t[0].hidden=F.bw&&t[2]!==5&&t[2]!==7;pressed(t[0],r?S.rotset>>t[2]&1:F.bw?name(S.dial)===name(t[1]):S.dial===t[1]);});
@@ -443,7 +452,7 @@ function status(n){
   clearTimeout(poll);var kind=sel(),at=side;
   if(kind<=0||kind===5||kind===6||kind===8)return tell('');
   if(!n)tell('Asking your phone…');
-  send({type:'status',side:side?0:1}).then(function(r){
+  send({type:'status',side:[1,0,2][side]}).then(function(r){
     if(kind!==sel()||at!==side)return;
     if(!!r.fahrenheit!==degF){degF=!!r.fahrenheit;thumbs();refresh();}
     var help='The hand rests below zero until there is a reading.';

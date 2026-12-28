@@ -1,5 +1,5 @@
 // One Turn a Day PKJS: keeps the settings on the phone, reads the value for the right subdial and sends both to the watch.
-var DEFAULTS = { dial: '#FF5500', ink: 0, date: 1, secs: 1, chrono: 1, step: 0, sub: 0, light: 2, rot: 0, rotset: 1023, hours: 0, left: 0, lamp: 1, zero: 0, top: 0, bottom: 0, toptext: '', bottomtext: '' };
+var DEFAULTS = { dial: '#FF5500', ink: 0, date: 1, secs: 1, chrono: 1, step: 0, sub: 0, light: 2, rot: 0, rotset: 1023, hours: 0, left: 0, lamp: 1, zero: 0, top: 0, bottom: 0, toptext: '', bottomtext: '', low: 0 };
 var STORE = 'oneturn.settings';
 // readings the phone provides, by S_SUB (0 watch battery, 5 minutes, 6 date and 8 steps need no phone)
 var SOURCES = {
@@ -23,11 +23,11 @@ function platform() {
 }
 
 // ---------------------------------------------------------------- readings
-// one slot per small dial: 0 right, 1 left
+// one slot per small dial: 0 right, 1 left, 2 below the centre
 function slot() { return { kind: 0, reading: null, subscription: null, problem: '' }; }
-var slots = [slot(), slot()];
-// what a small dial shows; the left one counts from 1, as 0 stands for the seconds
-function wanted(side) { var s = settings(); return side ? +s.left - 1 : +s.sub; }
+var slots = [slot(), slot(), slot()];
+// what a small dial shows; the left and the bottom one count from 1, as 0 stands for the seconds or for no dial
+function wanted(side) { var s = settings(); return side === 2 ? +s.low - 1 : side ? +s.left - 1 : +s.sub; }
 function nextEvent(starts) {
   var now = Date.now() / 1000, next = 0;
   starts.forEach(function (t) { if (t > now && (!next || t < next)) next = t; });
@@ -85,9 +85,9 @@ function subscribeOne(o, kind) {
 function onWatch(kind) { return kind === 8 ? 9 : kind === 7 && localStorage.getItem('oneturn.unit') === 'F' ? 8 : kind; }
 function toMessage() {
   var s = settings(), c = parseInt(String(s.dial).replace('#', ''), 16);
-  var m = { S_DIAL: isNaN(c) ? 0xFF5500 : c, S_INK: +s.ink, S_DATE: +s.date, S_SECS: +s.secs, S_CHRONO: +s.chrono, S_STEP: +s.step, S_SUB: onWatch(+s.sub), S_LIGHT: +s.light, S_ROT: +s.rot, S_ROTSET: +s.rotset, S_HOURS: +s.hours, S_LAMP: +s.lamp, S_ZERO: +s.zero, S_WORDS: +s.top | +s.bottom << 4, S_LEFT: +s.left ? onWatch(+s.left - 1) + 1 : 0 };
+  var m = { S_DIAL: isNaN(c) ? 0xFF5500 : c, S_INK: +s.ink, S_DATE: +s.date, S_SECS: +s.secs, S_CHRONO: +s.chrono, S_STEP: +s.step, S_SUB: onWatch(+s.sub), S_LIGHT: +s.light, S_ROT: +s.rot, S_ROTSET: +s.rotset, S_HOURS: +s.hours, S_LAMP: +s.lamp, S_ZERO: +s.zero, S_WORDS: +s.top | +s.bottom << 4, S_LEFT: +s.left ? onWatch(+s.left - 1) + 1 : 0, S_LOW: +s.low ? onWatch(+s.low - 1) + 1 : 0 };
   slots.forEach(function (o, side) {
-    var r = o.reading, k = side ? 'L_' : 'P_';
+    var r = o.reading, k = ['P_', 'L_', 'B_'][side];
     if (!r || r.kind !== wanted(side) || Date.now() - r.at >= MAX_AGE) return;
     m[k + 'KIND'] = onWatch(r.kind);
     m[k + 'VAL'] = r.starts ? -1 : r.val;
@@ -154,7 +154,7 @@ Pebble.addEventListener('configmessage', function (e) {
     push(0);
     e.respond({ ok: true });
   } else if (m.type === 'status') {
-    var o = slots[m.side ? 1 : 0], r = o.reading;
+    var o = slots[m.side] || slots[0], r = o.reading;
     e.respond({ problem: o.problem, ready: !!r, shown: (r && r.shown) || '', fahrenheit: onWatch(7) === 8, val: r && !r.starts ? r.val : -1, event: r && r.starts ? nextEvent(r.starts) : 0 });
   } else e.respond({ error: 'unknown' });
 });

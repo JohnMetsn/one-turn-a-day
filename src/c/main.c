@@ -9,66 +9,98 @@
 #define TEST_SUB 0
 #endif
 
-// All sizes in display pixels.
 #if defined(PBL_PLATFORM_APLITE) || defined(PBL_PLATFORM_BASALT) || defined(PBL_PLATFORM_DIORITE) || defined(PBL_PLATFORM_FLINT)
 #define SMALL_RECT  // 144 x 168: every older watch but Time Round
 #endif
+// All sizes in display pixels. While Timeline Quick View covers the bottom of the screen, the dial takes the shape of what is
+// left (PEEK_H rows): a second artwork with its own geometry. The first Pebbles and Time Round have no Quick View.
+typedef struct {
+  int16_t sub_dx, sub_dy;       // the subdials' centres from the middle
+  int16_t sub_s;                // side of a subdial's patch, as cropped in tools/bake.py
+  int16_t date_y, date_w, date_h;
+  int16_t chrono_len, hub_r;
+  int16_t sub_x, left_x, sub_y; // where the right and the left patch go
+  int16_t sub_r4;               // their radius in quarter pixels
+  int16_t off_x, off_y;         // the subdial's centre off the middle of its patch, in quarter pixels
+} Geometry;
+// Leaf hands as on the original: narrow waist at the hub, widest near the middle, long dark tip. Full widths.
+typedef struct { int8_t tail, base, max_at, max_w, len, tip, edge, slit0, slit1; } Hand;
+typedef struct { Geometry g; Hand hour, minute, small; } Layout;
+// The optional third subdial below the centre, LOW in tools/bake.py: its centre and half the side of its patch. It takes the
+// place of the words there, and like them it gives way to Quick View. Without the date window there is room for one as large
+// as the other two, BIGS in tools/bake.py: then the numeral at the bottom makes way, like those at 3 and 9.
 #if defined(PBL_PLATFORM_GABBRO)
-#define SUB_DX 58
-#define SUB_X 154       // the right subdial's patch, as cropped in tools/bake.py
-#define SUB_Y 97
-#define SUB_S 68
-#define LEFT_X 38       // the same patch in the left subdial
-#define SUB_R4 137      // its radius in quarter pixels
-#define DATE_Y 90
-#define DATE_W 38
-#define DATE_H 28
-#define CHRONO_LEN 119
-#define HUB_R 12
+#define BIG_DY 56
+#define BIG_X 98
+#define BIG_Y 156
+#define BIG_W 64
+#define BIG_H 82
+#define LOW_DY 46
+#define LOW_HALF 27
+static const Hand LOW_HAND = {6, 3, 11, 8, 20, 2, 2, 6, 16};
+#define PEEK_H 162
+static const Layout FULL = {{58, 0, 68, 90, 38, 28, 119, 12, 154, 38, 97, 137, 0, 0},
+  {0, 5, 40, 20, 74, 3, 4, 16, 65}, {0, 5, 56, 14, 106, 3, 3, 17, 92}, {8, 3, 15, 9, 27, 2, 2, 7, 23}};
+static const Layout PEEK = {{59, 8, 48, 47, 38, 24, 71, 9, 165, 47, 65, 93, 0, 0},
+  {0, 5, 22, 16, 40, 3, 4, 10, 34}, {0, 5, 32, 12, 60, 3, 3, 12, 51}, {6, 3, 10, 8, 18, 2, 2, 5, 15}};
 #define DATE_FONT RESOURCE_ID_DATE_24
 #define DATE_LINE 24
 #elif defined(PBL_PLATFORM_CHALK)
-#define SUB_DX 40
-#define SUB_X 106
-#define SUB_Y 66
-#define SUB_S 48
-#define LEFT_X 26
-#define SUB_R4 93
-#define DATE_Y 60
-#define DATE_W 27
-#define DATE_H 19
-#define CHRONO_LEN 77
-#define HUB_R 8
+#define BIG_DY 41
+#define BIG_X 68
+#define BIG_Y 110
+#define BIG_W 44
+#define BIG_H 60
+#define LOW_DY 29
+#define LOW_HALF 20
+static const Hand LOW_HAND = {4, 2, 8, 6, 15, 2, 2, 4, 12};
+static const Layout FULL = {{40, 0, 48, 60, 27, 19, 77, 8, 106, 26, 66, 93, 0, 0},
+  {0, 4, 27, 15, 50, 3, 3, 11, 44}, {0, 3, 38, 10, 71, 2, 3, 12, 62}, {5, 2, 10, 7, 18, 2, 2, 4, 15}};
 #define DATE_FONT RESOURCE_ID_DATE_17
 #define DATE_LINE 17
 #elif defined(SMALL_RECT)
-#define SUB_DX 32
-#define SUB_X 83
-#define SUB_Y 63
-#define SUB_S 42
-#define LEFT_X 19
-#define SUB_R4 80
-#define DATE_Y 58
-#define DATE_W 27
-#define DATE_H 19
-#define CHRONO_LEN 72
-#define HUB_R 7
+#define BIG_DY 45
+#define BIG_X 50
+#define BIG_Y 107
+#define BIG_W 44
+#define BIG_H 51
+#define LOW_DY 28
+#define LOW_HALF 19
+static const Hand LOW_HAND = {4, 2, 7, 6, 14, 2, 3, 4, 11};
+static const Layout FULL = {{32, 0, 42, 58, 27, 19, 72, 7, 83, 19, 63, 80, 0, 0},
+  {0, 3, 24, 15, 44, 3, 3, 10, 40}, {0, 3, 32, 9, 58, 2, 3, 10, 54}, {4, 2, 8, 6, 16, 2, 3, 4, 13}};
+#if !defined(PBL_PLATFORM_APLITE)
+#define PEEK_H 117
+static const Layout PEEK = {{30, 0, 28, 37, 27, 19, 48, 6, 88, 28, 44, 56, 0, 2},
+  {0, 3, 17, 12, 31, 3, 3, 8, 27}, {0, 3, 25, 8, 46, 2, 3, 9, 42}, {3, 2, 5, 5, 10, 2, 2, 3, 8}};
+#endif
 #define DATE_FONT RESOURCE_ID_DATE_17
 #define DATE_LINE 17
 #else                   // Time 2: rectangular dial, see tools/bake.py
-#define SUB_DX 43
-#define SUB_X 114
-#define SUB_Y 85
-#define SUB_S 58
-#define LEFT_X 27
-#define SUB_R4 111
-#define DATE_Y 79
-#define DATE_W 37
-#define DATE_H 27
-#define CHRONO_LEN 104
-#define HUB_R 10
+#define BIG_DY 55
+#define BIG_X 72
+#define BIG_Y 140
+#define BIG_W 56
+#define BIG_H 69
+#define LOW_DY 39
+#define LOW_HALF 26
+static const Hand LOW_HAND = {5, 3, 11, 7, 19, 2, 2, 5, 16};
+#define PEEK_H 170
+static const Layout FULL = {{43, 0, 58, 79, 37, 27, 104, 10, 114, 27, 85, 111, 2, 0},
+  {0, 4, 33, 17, 62, 3, 4, 13, 54}, {0, 4, 45, 12, 84, 3, 3, 14, 73}, {6, 3, 12, 8, 22, 2, 2, 5, 19}};
+static const Layout PEEK = {{40, 0, 44, 51, 35, 25, 75, 9, 118, 38, 63, 87, 0, 0},
+  {0, 4, 24, 15, 44, 3, 4, 11, 38}, {0, 4, 35, 11, 64, 3, 3, 12, 55}, {5, 3, 9, 7, 17, 2, 2, 4, 14}};
 #define DATE_FONT RESOURCE_ID_DATE_23
 #define DATE_LINE 23
+#endif
+#define SUB_S_MAX 68
+static Layout L;             // what is drawn now: one of the two, or in between while Quick View slides
+#if defined(PEEK_H)
+static bool s_peek;          // which artwork s_dial holds
+#define ART (s_peek ? &PEEK : &FULL)
+#else
+#define s_peek false
+#define ART (&FULL)
 #endif
 
 #define KEY_SETTINGS 1
@@ -100,12 +132,16 @@ enum { ROT_OFF, ROT_HOUR, ROT_DAY, ROT_WEEK };
 #define ZERO_X 52
 #define ZERO_Y 14
 #define ZERO_NOON_Y 130
+#define PEEK_ZERO_Y 9
+#define PEEK_ZERO_NOON_Y 85
 #else
 #define ZERO_W 44
 #define ZERO_H 28
 #define ZERO_X PBL_IF_ROUND_ELSE(108, 78)
 #define ZERO_Y PBL_IF_ROUND_ELSE(27, 22)
 #define ZERO_NOON_Y PBL_IF_ROUND_ELSE(205, 179)
+#define PEEK_ZERO_Y PBL_IF_ROUND_ELSE(20, 18)
+#define PEEK_ZERO_NOON_Y PBL_IF_ROUND_ELSE(115, 124)
 #endif
 enum { TEXT_ORIGINAL, TEXT_OFF, TEXT_OWN };
 enum { HOURS_24, HOURS_12, HOURS_NOON };  // NOON: 24 hours with noon on top
@@ -128,8 +164,10 @@ typedef struct {
   uint8_t no_lamp; // do not turn the light on at a look. Was a zero padding byte, so saved settings of 1.0 load with the light on
   uint8_t zero;    // 0 instead of 24 on the 24-hour dials. Newer than 1.2, whose saved settings end before it
   uint8_t words;   // the words above the centre in the low 4 bits, those below it in the high ones: TEXT_*. In 1.3 from the start
+  uint8_t low;     // what the subdial below the centre shows: 0 there is none, else SUB_* + 1. Newer than 1.3
 } Settings;
 _Static_assert(offsetof(Settings, zero) == 14, "settings saved by 1.1 and 1.2 are 14 bytes long");
+_Static_assert(offsetof(Settings, low) == 16, "settings saved by 1.3 are 16 bytes long");
 
 static Settings s_set = {.dial = GColorOrangeARGB8, .ink = INK_AUTO, .date = 1, .secs = SECS_GLANCE, .chrono = 1, .step = 0, .sub = SUB_BATTERY, .light = LIGHT_DIAL, .rot = ROT_OFF, .hours = HOURS_24, .rot_set = 0x3FF, .left = 0};
 static Window *s_win;
@@ -151,7 +189,7 @@ static bool s_frame_ok, s_quick;
 // Anything but the running seconds has changed: the next frame is painted in full.
 static void redraw(void) { s_frame_ok = false; if (s_canvas) layer_mark_dirty(s_canvas); }
 // The last reading from the phone. It lives in RAM only: after a restart the phone sends it again.
-static struct { uint8_t kind; int16_t val; int32_t event; time_t at; } s_read[2] = {{.kind = 255, .val = -1}, {.kind = 255, .val = -1}};  // right, left
+static struct { uint8_t kind; int16_t val; int32_t event; time_t at; } s_read[3] = {{.kind = 255, .val = -1}, {.kind = 255, .val = -1}, {.kind = 255, .val = -1}};  // right, left, below
 #define READING_MAX_AGE (100 * SECONDS_PER_MINUTE)  // older than this counts as "no data"
 
 // ------------------------------------------------------------------ colours
@@ -327,7 +365,8 @@ static void load_art(int half, uint32_t res, uint32_t from, GRect r) {
     for (int x = 0; x < r.size.w; x++) put(target(half), half, r.origin.x + x, r.origin.y + y, x & 1 ? line[x >> 1] & 15 : line[x >> 1] >> 4);
   }
 }
-static int text_mode(int below) { return below ? s_set.words >> 4 : s_set.words & 15; }
+// The subdial below the centre takes the place of the words there.
+static int text_mode(int below) { return below ? s_set.low ? TEXT_OFF : s_set.words >> 4 : s_set.words & 15; }
 // The wearer's own words. The settings page keeps them off the numerals, so only their print is copied.
 static void load_words(int half) {
   if ((text_mode(0) != TEXT_OWN && text_mode(1) != TEXT_OWN) || !persist_exists(KEY_WORDS_ID)) return;
@@ -351,6 +390,15 @@ static void load_words(int half) {
 // Reads the chosen dial into the bitmap; the right subdial has to be put back afterwards.
 static void load_print(int half) {
   if (!target(half)) return;
+#if defined(PEEK_H)
+  if (s_peek) {
+    const int w = PBL_DISPLAY_WIDTH;
+    load_art(half, RESOURCE_ID_PEEK, s_set.hours * PEEK_H * w / 2, GRect(0, 0, w, PEEK_H));  // in the order of HOURS_*
+    int n = s_set.hours == HOURS_NOON;
+    if (s_set.zero && s_set.hours != HOURS_12) load_art(half, RESOURCE_ID_PEEKZERO, n * ZERO_H * ZERO_W / 2, GRect(ZERO_X, n ? PEEK_ZERO_NOON_Y : PEEK_ZERO_Y, ZERO_W, ZERO_H));
+    return;
+  }
+#endif
   load_art(half, s_set.hours == HOURS_12 ? RESOURCE_ID_DIAL12 : s_set.hours == HOURS_NOON ? RESOURCE_ID_DIALNOON : RESOURCE_ID_DIAL, 0,
            GRect(0, 0, PBL_DISPLAY_WIDTH, PBL_DISPLAY_HEIGHT));
   for (unsigned i = 0; i < ARRAY_LENGTH(WORDS); i++)
@@ -371,31 +419,93 @@ static void load_dial(GSize size) {
   load_print(0);
 }
 
-// What a subdial shows (SUB_*), or -1 for the seconds. side: 0 right, 1 left.
-static int side_kind(int side) { return side ? s_set.left - 1 : s_set.sub; }
+// What a subdial shows (SUB_*), or -1 for the seconds on the left and for nothing below. side: 0 right, 1 left, 2 below.
+static int side_kind(int side) { return side == 2 ? s_set.low - 1 : side ? s_set.left - 1 : s_set.sub; }
 // Copies the artwork of one subdial into the dial bitmap. Only the round part, as the corners belong to the dial.
-static void load_sub(int half, int side) {
-  int kind = side_kind(side);
-  if (!target(half) || kind < 0) return;
-  ResHandle h = resource_get_handle(RESOURCE_ID_SUBS);
-  uint8_t line[SUB_S / 2];
-  uint32_t row = SUB_S / 2, base = kind * row * SUB_S;
-  // the centre in quarter pixels; half a pixel off the middle on Time 2
-#if defined(PBL_PLATFORM_EMERY)
-  int cx = 2 * SUB_S + 2;
-#else
-  int cx = 2 * SUB_S;
-#endif
-  for (int y = 0; y < SUB_S; y++) {
+static bool big_low(void) { return s_set.low && !s_set.date; }
+static void load_patch(int half, uint32_t res, int kind, int x0, int y0, int side, int cx, int cy, int r4) {  // centre and radius in quarter pixels
+  uint8_t line[SUB_S_MAX / 2];
+  ResHandle h = resource_get_handle(res);
+  uint32_t row = side / 2, base = kind * row * side;
+  for (int y = 0; y < side; y++) {
     resource_load_byte_range(h, base + y * row, line, row);
-    for (int x = 0; x < SUB_S; x++) {
-      int dx = 4 * x + 2 - cx, dy = 4 * y + 2 - 2 * SUB_S, tx = x + (side ? LEFT_X : SUB_X);
-      if (dx * dx + dy * dy > SUB_R4 * SUB_R4) continue;
-      put(target(half), half, tx, SUB_Y + y, x & 1 ? line[x >> 1] & 15 : line[x >> 1] >> 4);
+    for (int x = 0; x < side; x++) {
+      int dx = 4 * x + 2 - cx, dy = 4 * y + 2 - cy;
+      if (dx * dx + dy * dy <= r4 * r4) put(target(half), half, x0 + x, y0 + y, x & 1 ? line[x >> 1] & 15 : line[x >> 1] >> 4);
     }
   }
 }
-static void draw_look(int half) { load_print(half); load_sub(half, 0); load_sub(half, 1); }
+static void load_sub(int half, int side) {
+  int kind = side_kind(side);
+  if (!target(half) || kind < 0) return;
+  if (side == 2 && big_low() && !s_peek) {
+    uint8_t line[BIG_W / 2];
+    ResHandle h = resource_get_handle(RESOURCE_ID_BIG);
+    for (int y = 0; y < BIG_H; y++) {
+      resource_load_byte_range(h, (kind * BIG_H + y) * sizeof line, line, sizeof line);
+      for (int x = 0; x < BIG_W; x++) {
+        uint8_t v = x & 1 ? line[x >> 1] & 15 : line[x >> 1] >> 4;
+        if (v != 15) put(target(half), half, BIG_X + x, BIG_Y + y, v);  // 15: the dial's own print stays
+      }
+    }
+    return;
+  }
+  if (side == 2) {
+    if (!s_peek) load_patch(half, RESOURCE_ID_LOW, kind, PBL_DISPLAY_WIDTH / 2 - LOW_HALF, PBL_DISPLAY_HEIGHT / 2 + LOW_DY - LOW_HALF, 2 * LOW_HALF, 4 * LOW_HALF, 4 * LOW_HALF, 4 * LOW_HALF - 2);
+    return;
+  }
+  const Geometry *g = &ART->g;
+#if defined(PEEK_H)
+  uint32_t res = s_peek ? RESOURCE_ID_PEEKSUBS : RESOURCE_ID_SUBS;
+#else
+  uint32_t res = RESOURCE_ID_SUBS;
+#endif
+  load_patch(half, res, kind, side ? g->left_x : g->sub_x, g->sub_y, g->sub_s, 2 * g->sub_s + g->off_x, 2 * g->sub_s + g->off_y, g->sub_r4);
+}
+static void draw_look(int half) { load_print(half); for (int i = 0; i < 3; i++) load_sub(half, i); }
+
+// ------------------------------------------------------------------ Timeline Quick View
+static int free_h(void) { return layer_get_unobstructed_bounds(window_get_root_layer(s_win)).size.h; }
+// Fits the layout to the free height. While the system slides its banner, hands and subdials glide from one layout to the other
+// and the artwork is squeezed or stretched with them (draw_dial); half way it changes for the one drawn for the other shape.
+static void fit_layout(void) {
+  L = FULL;
+#if defined(PEEK_H)
+  int span = PBL_DISPLAY_HEIGHT - PEEK_H, k = PBL_DISPLAY_HEIGHT - free_h();
+  if (k < 0) k = 0;
+  if (k > span) k = span;
+  bool peek = 2 * k > span;
+  if (peek != s_peek && s_dial) {
+    wipe_stop();
+    s_peek = peek;
+    gbitmap_set_bounds(s_dial, GRect(0, 0, PBL_DISPLAY_WIDTH, peek ? PEEK_H : PBL_DISPLAY_HEIGHT));
+    draw_look(0);
+  }
+  int16_t *g = (int16_t *)&L.g; const int16_t *g1 = (const int16_t *)&PEEK.g;
+  for (unsigned i = 0; i < sizeof L.g / sizeof *g; i++) g[i] += (g1[i] - g[i]) * k / span;
+  int8_t *h = (int8_t *)&L.hour; const int8_t *h1 = (const int8_t *)&PEEK.hour;
+  for (unsigned i = 0; i < 3 * sizeof(Hand); i++) h[i] += (h1[i] - h[i]) * k / span;
+#endif
+}
+static bool settled(void) { return !s_dial || free_h() == gbitmap_get_bounds(s_dial).size.h; }
+static void draw_dial(GContext *ctx, GRect b, int ub_h) {
+  if (!s_dial) return;
+  int h = gbitmap_get_bounds(s_dial).size.h;
+  if (ub_h == h) { graphics_draw_bitmap_in_rect(ctx, s_dial, GRect(b.origin.x, b.origin.y, b.size.w, h)); return; }
+  GBitmap *fb = graphics_capture_frame_buffer(ctx);
+  if (!fb) return;
+  uint16_t stride = gbitmap_get_bytes_per_row(s_dial);
+  for (int y = 0; y < ub_h; y++) {
+    const uint8_t *from = gbitmap_get_data(s_dial) + y * h / ub_h * stride;
+    GBitmapDataRowInfo r = gbitmap_get_data_row_info(fb, y);
+#if defined(PBL_BW)
+    memcpy(r.data, from, PBL_DISPLAY_WIDTH / 8);
+#else
+    for (int x = r.min_x; x <= r.max_x; x++) r.data[x] = s_pal[x & 1 ? from[x >> 1] & 15 : from[x >> 1] >> 4].argb;
+#endif
+  }
+  graphics_release_frame_buffer(ctx, fb);
+}
 
 #if defined(CAPTURE)
 // Capture build for the store pictures and the film: tools/capture.py sends the clock, the battery level and the colour.
@@ -409,7 +519,7 @@ static int32_t sub_angle(const struct tm *t, time_t now, int side) {
   int val = -1, max = 100;
   if (kind == SUB_MINUTES) return TRIG_MAX_ANGLE * (t->tm_min % 30) / 30;
 #if defined(CAPTURE)
-  if (kind != SUB_MINUTES) { val = side ? s_cap_left : s_cap_level; if (kind == SUB_UV) max = 12; if (kind == SUB_EVENT) max = 30; }
+  if (kind != SUB_MINUTES) { val = side == 1 ? s_cap_left : side == 2 ? 100 - s_cap_level : s_cap_level; if (kind == SUB_UV) max = 12; if (kind == SUB_EVENT) max = 30; }
   else
 #endif
   if (kind == SUB_BATTERY) val = battery_state_service_peek().charge_percent;
@@ -439,22 +549,6 @@ static int32_t sub_angle(const struct tm *t, time_t now, int side) {
 }
 
 // ------------------------------------------------------------------ hands
-// Leaf hands as on the original: narrow waist at the hub, widest near the middle, long dark tip. Full widths.
-typedef struct { int8_t tail, base, max_at, max_w, len, tip, edge, slit0, slit1; } Hand;
-#if defined(PBL_PLATFORM_GABBRO)
-static const Hand HOUR = {0, 5, 40, 20, 74, 3, 4, 16, 65}, MINUTE = {0, 5, 56, 14, 106, 3, 3, 17, 92};
-static const Hand SMALL = {8, 3, 15, 9, 27, 2, 2, 7, 23};
-#elif defined(PBL_PLATFORM_CHALK)
-static const Hand HOUR = {0, 4, 27, 15, 50, 3, 3, 11, 44}, MINUTE = {0, 3, 38, 10, 71, 2, 3, 12, 62};
-static const Hand SMALL = {5, 2, 10, 7, 18, 2, 2, 4, 15};
-#elif defined(SMALL_RECT)
-static const Hand HOUR = {0, 3, 24, 15, 44, 3, 3, 10, 40}, MINUTE = {0, 3, 32, 9, 58, 2, 3, 10, 54};
-static const Hand SMALL = {4, 2, 8, 6, 16, 2, 3, 4, 13};
-#else
-static const Hand HOUR = {0, 4, 33, 17, 62, 3, 4, 13, 54}, MINUTE = {0, 4, 45, 12, 84, 3, 3, 14, 73};
-static const Hand SMALL = {6, 3, 12, 8, 22, 2, 2, 5, 19};
-#endif
-
 // Fills a symmetric outline given as {along, half width} pairs in 1/16 px.
 static void shape(GContext *ctx, GPoint o, int32_t angle, const int32_t p[][2], int n, GColor col) {
   GPoint pts[8];
@@ -510,9 +604,9 @@ static int32_t second_angle(const struct tm *t) {
 }
 static void hub(GContext *ctx, GPoint o) {
   use_look(s_wipe != NULL);
-  disc(ctx, o, HUB_R + 1, s_face);
-  disc(ctx, o, HUB_R, s_ink);
-  disc(ctx, o, HUB_R - 2, GColorBlack);
+  disc(ctx, o, L.g.hub_r + 1, s_face);
+  disc(ctx, o, L.g.hub_r, s_ink);
+  disc(ctx, o, L.g.hub_r - 2, GColorBlack);
 #if defined(PBL_BW)
   disc(ctx, o, 2, GColorWhite);
 #else
@@ -522,15 +616,16 @@ static void hub(GContext *ctx, GPoint o) {
 }
 // The long thin hand with its spade, at rest or running.
 static void long_hand(GContext *ctx, GPoint o, int32_t angle) {
-  static const int32_t spade[3][2] = {{0, 16}, {HUB_R * 32, 48}, {HUB_R * 44, 8}};
+  bool brief = s_set.low && s_set.date && !s_peek;  // stays clear of the print on the subdial below
+  const int32_t spade[3][2] = {{0, 16}, {L.g.hub_r * (brief ? 23 : 32), brief ? 40 : 48}, {L.g.hub_r * (brief ? 28 : 44), 8}};
   look_at(angle);
   graphics_context_set_fill_color(ctx, s_ink);
-  if (angle == 0) graphics_fill_rect(ctx, GRect(o.x, o.y - CHRONO_LEN, 1, CHRONO_LEN), 0, GCornerNone);
+  if (angle == 0) graphics_fill_rect(ctx, GRect(o.x, o.y - L.g.chrono_len, 1, L.g.chrono_len), 0, GCornerNone);
   else {
     int32_t s = sin_lookup(angle), c = cos_lookup(angle);
     graphics_context_set_stroke_color(ctx, s_ink);
     graphics_context_set_stroke_width(ctx, 1);  // as thin as at rest
-    graphics_draw_line(ctx, o, GPoint(o.x + CHRONO_LEN * s / TRIG_MAX_RATIO, o.y - CHRONO_LEN * c / TRIG_MAX_RATIO));
+    graphics_draw_line(ctx, o, GPoint(o.x + L.g.chrono_len * s / TRIG_MAX_RATIO, o.y - L.g.chrono_len * c / TRIG_MAX_RATIO));
   }
   shape(ctx, o, angle + TRIG_MAX_ANGLE / 2, spade, 3, s_ink);
 }
@@ -545,24 +640,31 @@ static void day_number(GContext *ctx, GPoint c, int day) {
 }
 #define SUB_HUB PBL_IF_BW_ELSE(2, 4)
 // Paints the whole face with its centre at o; b is the full screen in the same coordinates.
-static void paint(GContext *ctx, GRect b, GPoint o, int shift, int ub_h) {
+static void paint(GContext *ctx, GRect b, GPoint o, int ub_h) {
   time_t now = time(NULL);
   struct tm t = clock_now(now);
   graphics_context_set_antialiased(ctx, true);
   graphics_context_set_fill_color(ctx, GColorBlack);
   graphics_fill_rect(ctx, b, 0, GCornerNone);
-  if (s_dial) graphics_draw_bitmap_in_rect(ctx, s_dial, GRect(b.origin.x, b.origin.y - shift, b.size.w, b.size.h));
+  draw_dial(ctx, b, ub_h);
 
   GColor lume = PBL_IF_BW_ELSE(GColorWhite, GColorPastelYellow);
   // totalisers: running seconds on the left, the chosen reading on the right
-  GPoint l = GPoint(o.x - SUB_DX, o.y), r = GPoint(o.x + SUB_DX, o.y);
+  GPoint l = GPoint(o.x - L.g.sub_dx, o.y + L.g.sub_dy), r = GPoint(o.x + L.g.sub_dx, o.y + L.g.sub_dy);
   int32_t sa = side_kind(1) < 0 ? second_angle(&t) : sub_angle(&t, now, 1), ma = sub_angle(&t, now, 0);
   look_at(TRIG_MAX_ANGLE * 3 / 4);
   if (side_kind(1) == SUB_DATE) day_number(ctx, GPoint(l.x, l.y), t.tm_mday);
-  else { leaf(ctx, l, sa, &SMALL, 1, s_face, lume); disc(ctx, l, SUB_HUB, s_ink); }
+  else { leaf(ctx, l, sa, &L.small, 1, s_face, lume); disc(ctx, l, SUB_HUB, s_ink); }
   look_at(TRIG_MAX_ANGLE / 4);
   if (side_kind(0) == SUB_DATE) day_number(ctx, GPoint(r.x, r.y), t.tm_mday);
-  else { leaf(ctx, r, ma, &SMALL, 1, s_face, lume); disc(ctx, r, SUB_HUB, s_ink); }
+  else { leaf(ctx, r, ma, &L.small, 1, s_face, lume); disc(ctx, r, SUB_HUB, s_ink); }
+
+  if (side_kind(2) >= 0 && !s_peek) {
+    GPoint c = GPoint(o.x, o.y + (big_low() ? BIG_DY : LOW_DY) * ub_h / PBL_DISPLAY_HEIGHT);
+    look_at(TRIG_MAX_ANGLE / 2);
+    if (side_kind(2) == SUB_DATE) day_number(ctx, c, t.tm_mday);
+    else { leaf(ctx, c, sub_angle(&t, now, 2), big_low() ? &L.small : &LOW_HAND, 1, s_face, lume); disc(ctx, c, SUB_HUB, s_ink); }
+  }
 
   // the chronograph hand lies under the main hands so it never cuts them
   if (s_set.chrono == CHRONO_REST) long_hand(ctx, o, 0);
@@ -571,16 +673,15 @@ static void paint(GContext *ctx, GRect b, GPoint o, int shift, int ub_h) {
   int ahead = s_set.hours == HOURS_NOON ? 720 : 0;
   int32_t ha = TRIG_MAX_ANGLE * ((t.tm_hour * 60 + (s_set.step ? 0 : t.tm_min) + ahead) % turn) / turn, mina = TRIG_MAX_ANGLE * t.tm_min / 60;
   look_at(ha);
-  leaf(ctx, o, ha, &HOUR, 2, s_face, lume);
+  leaf(ctx, o, ha, &L.hour, 2, s_face, lume);
   if (s_wipe) mina = s_wipe_from + s_wipe_sweep;
   use_look(s_wipe != NULL);  // the wiping hand and the hub already wear the new colour
-  leaf(ctx, o, mina, &MINUTE, 2, s_face, lume);
+  leaf(ctx, o, mina, &L.minute, 2, s_face, lume);
   // Date window in place of the numeral at the bottom. The hour hand never reaches it and it is drawn over the minute hand, so the
   // date can be read around half past as well.
   if (s_set.date) {
     look_at(TRIG_MAX_ANGLE / 2);
-    int dy = o.y + DATE_Y - DATE_H / 2, dmax = b.origin.y + ub_h - DATE_H - 1;  // Quick View: stay fully visible
-    GRect w = GRect(o.x - DATE_W / 2, dy < dmax ? dy : dmax, DATE_W, DATE_H);
+    GRect w = GRect(o.x - L.g.date_w / 2, o.y + L.g.date_y - L.g.date_h / 2, L.g.date_w, L.g.date_h);
     bool dark = gcolor_equal(s_ink, GColorWhite);
     graphics_context_set_fill_color(ctx, s_ink);
     graphics_fill_rect(ctx, w, 3, GCornersAll);
@@ -590,7 +691,7 @@ static void paint(GContext *ctx, GRect b, GPoint o, int shift, int ub_h) {
     snprintf(d, sizeof d, "%d", t.tm_mday);
     graphics_context_set_text_color(ctx, s_ink);
     GSize ts = graphics_text_layout_get_content_size(d, s_date_font, GRect(0, 0, 80, 40), GTextOverflowModeWordWrap, GTextAlignmentCenter);
-    graphics_draw_text(ctx, d, s_date_font, GRect(w.origin.x - 10, w.origin.y + (DATE_H - ts.h) / 2 - DATE_LINE / 12 - 1, DATE_W + 20, ts.h + 6),
+    graphics_draw_text(ctx, d, s_date_font, GRect(w.origin.x - 10, w.origin.y + (L.g.date_h - ts.h) / 2 - DATE_LINE / 12 - 1, L.g.date_w + 20, ts.h + 6),
                        GTextOverflowModeWordWrap, GTextAlignmentCenter, NULL);
   }
 
@@ -631,7 +732,7 @@ static bool frame_copy(GContext *ctx, bool save) {
 #if defined(SELFTEST)
 // Development check: a frame made from the copy must equal the same second painted in full.
 static uint32_t s_hash;
-static int s_hash_shift;  // Quick View may slide the dial between the two frames
+static int s_hash_h;  // Quick View may reshape the dial between the two frames
 static bool s_check;
 #define SIDE (PBL_DISPLAY_WIDTH > PBL_DISPLAY_HEIGHT ? PBL_DISPLAY_WIDTH : PBL_DISPLAY_HEIGHT)
 static uint32_t s_rows[2][SIDE], s_cols[2][SIDE];  // to say where the frames differ
@@ -652,29 +753,22 @@ static uint32_t frame_hash(GContext *ctx, int k) {
 }
 static void check_later(void *d) { (void)d; s_check = true; redraw(); }
 #endif
-static int shift_now(int *ub_h) {
-  Layer *root = window_get_root_layer(s_win);
-  int h = layer_get_bounds(root).size.h;
-  *ub_h = layer_get_unobstructed_bounds(root).size.h;
-  return (h - *ub_h) / 2;  // Timeline Quick View: the whole dial moves up and stays centred
-}
+static GPoint middle(void) { return GPoint(PBL_DISPLAY_WIDTH / 2, free_h() / 2); }
 static void update_proc(Layer *layer, GContext *ctx) {
 #if defined(PROFILE)
   s_t0 = ms_now();
 #endif
   s_quick = s_ticking && !s_wipe && s_frame_ok && frame_copy(ctx, false);
   if (s_quick) return;  // the layers above add the seconds
-  int ub_h, shift = shift_now(&ub_h);
-  GRect b = layer_get_bounds(layer);
-  paint(ctx, b, GPoint(b.size.w / 2, b.size.h / 2 - shift), shift, ub_h);
-  s_frame_ok = s_ticking && !s_wipe && frame_copy(ctx, true);
+  paint(ctx, layer_get_bounds(layer), middle(), free_h());
+  s_frame_ok = s_ticking && !s_wipe && settled() && frame_copy(ctx, true);
 }
 static void seconds_proc(Layer *layer, GContext *ctx) {
   if (!s_quick || s_set.left) return;
   GRect f = layer_get_frame(layer), b = layer_get_bounds(window_get_root_layer(s_win));
-  int ub_h, shift = shift_now(&ub_h);
   b.origin = GPoint(-f.origin.x, -f.origin.y);
-  paint(ctx, b, GPoint(b.origin.x + b.size.w / 2, b.origin.y + b.size.h / 2 - shift), shift, ub_h);
+  GPoint o = middle();
+  paint(ctx, b, GPoint(o.x - f.origin.x, o.y - f.origin.y), free_h());
 }
 // Clipping softens a hand differently right at the subdial layer's edge, so its outermost pixels come from the copy.
 static void mend_edge(GContext *ctx) {
@@ -697,13 +791,12 @@ static void mend_edge(GContext *ctx) {
 #endif
 }
 static void over_proc(Layer *layer, GContext *ctx) {
-  int ub_h, shift = shift_now(&ub_h);
-  GRect b = layer_get_bounds(layer);
+  (void)layer;
   if (s_quick && !s_set.left) mend_edge(ctx);
   if (s_set.chrono == CHRONO_SECONDS) {
     time_t now = time(NULL);
     struct tm t = clock_now(now);
-    GPoint o = GPoint(b.size.w / 2, b.size.h / 2 - shift);
+    GPoint o = middle();
     long_hand(ctx, o, second_angle(&t));
     hub(ctx, o);
   }
@@ -711,10 +804,10 @@ static void over_proc(Layer *layer, GContext *ctx) {
   if (!s_wipe) spent(s_quick);
 #endif
 #if defined(SELFTEST)
-  if (s_quick && time(NULL) % 3 == 0) { s_hash = frame_hash(ctx, 0); s_hash_shift = shift; app_timer_register(30, check_later, NULL); }
+  if (s_quick && time(NULL) % 3 == 0) { s_hash = frame_hash(ctx, 0); s_hash_h = free_h(); app_timer_register(30, check_later, NULL); }
   if (s_quick || !s_check) return;
   s_check = false;
-  if (s_hash_shift != shift || s_wipe) return;
+  if (s_hash_h != free_h() || s_wipe) return;
   bool same = frame_hash(ctx, 1) == s_hash;
   int x0 = 999, x1 = -1, y0 = 999, y1 = -1;
   for (int i = 0; i < SIDE; i++) {
@@ -725,9 +818,10 @@ static void over_proc(Layer *layer, GContext *ctx) {
 #endif
 }
 static void place_seconds(void) {
-  GRect b = layer_get_bounds(window_get_root_layer(s_win));
-  int ub_h, shift = shift_now(&ub_h);
-  layer_set_frame(s_secs, GRect(b.size.w / 2 - SUB_DX - SUB_S / 2, b.size.h / 2 - shift - SUB_S / 2, SUB_S, SUB_S));
+  GPoint o = middle();
+  int d = L.g.sub_s;
+  layer_set_frame(s_secs, GRect(o.x - L.g.sub_dx - d / 2, o.y + L.g.sub_dy - d / 2, d, d));
+  layer_set_bounds(s_secs, GRect(0, 0, d, d));
 }
 
 // ------------------------------------------------------------------ time and seconds
@@ -737,7 +831,7 @@ static void say_hello(void *d);
 // Asks the phone for a fresh reading now and then; the answer also carries the settings.
 static void ask_phone(const struct tm *t) {
   int every = 0;
-  for (int i = 0; i < 2; i++) {
+  for (int i = 0; i < 3; i++) {
     int kind = side_kind(i);
     if (!from_phone(kind)) continue;
     bool passed = kind == SUB_EVENT && s_read[i].event && time(NULL) >= s_read[i].event + 5 * SECONDS_PER_MINUTE;
@@ -852,7 +946,8 @@ static void sanitise(void) {
   if (s_set.hours > HOURS_NOON) s_set.hours = HOURS_24;
   if (s_set.no_lamp > 1) s_set.no_lamp = 0;
   if (s_set.zero > 1) s_set.zero = 0;
-  if (text_mode(0) > TEXT_OWN || text_mode(1) > TEXT_OWN) s_set.words = 0;
+  if ((s_set.words & 15) > TEXT_OWN || s_set.words >> 4 > TEXT_OWN) s_set.words = 0;
+  if (s_set.low > SUB_COUNT) s_set.low = 0;
   if (s_set.rot > ROT_WEEK) s_set.rot = ROT_OFF;
   if (s_set.light > LIGHT_DIAL) s_set.light = LIGHT_DIAL;
 }
@@ -904,6 +999,7 @@ static void inbox(DictionaryIterator *it, void *ctx) {
   if ((t = dict_find(it, MESSAGE_KEY_S_ROT))) { s_set.rot = t->value->int32; any = true; }
   if ((t = dict_find(it, MESSAGE_KEY_S_ROTSET))) { s_set.rot_set = t->value->int32 & 0x3FF; any = true; }
   if ((t = dict_find(it, MESSAGE_KEY_S_LEFT))) { s_set.left = t->value->int32; any = true; }
+  if ((t = dict_find(it, MESSAGE_KEY_S_LOW))) { s_set.low = t->value->int32; any = true; }
   if ((t = dict_find(it, MESSAGE_KEY_S_HOURS))) { s_set.hours = t->value->int32; any = true; }
   if ((t = dict_find(it, MESSAGE_KEY_S_ZERO))) { s_set.zero = t->value->int32 != 0; any = true; }
   if ((t = dict_find(it, MESSAGE_KEY_S_WORDS))) { s_set.words = t->value->int32; any = true; }
@@ -911,8 +1007,9 @@ static void inbox(DictionaryIterator *it, void *ctx) {
   if ((t = dict_find(it, MESSAGE_KEY_S_LAMP))) { s_set.no_lamp = t->value->int32 == 0; any = true; }
   if ((t = dict_find(it, MESSAGE_KEY_S_SUB))) { s_set.sub = t->value->int32; any = true; }
 #if !defined(CAPTURE)
-  const uint32_t keys[2][3] = {{MESSAGE_KEY_P_KIND, MESSAGE_KEY_P_VAL, MESSAGE_KEY_P_EVENT}, {MESSAGE_KEY_L_KIND, MESSAGE_KEY_L_VAL, MESSAGE_KEY_L_EVENT}};
-  for (int i = 0; i < 2; i++) {
+  const uint32_t keys[3][3] = {{MESSAGE_KEY_P_KIND, MESSAGE_KEY_P_VAL, MESSAGE_KEY_P_EVENT}, {MESSAGE_KEY_L_KIND, MESSAGE_KEY_L_VAL, MESSAGE_KEY_L_EVENT},
+    {MESSAGE_KEY_B_KIND, MESSAGE_KEY_B_VAL, MESSAGE_KEY_B_EVENT}};
+  for (int i = 0; i < 3; i++) {
     if (!(t = dict_find(it, keys[i][0]))) continue;
     int was_val = s_read[i].val, was_kind = s_read[i].kind;
     int32_t was_event = s_read[i].event;
@@ -928,8 +1025,8 @@ static void inbox(DictionaryIterator *it, void *ctx) {
   sanitise();
   if (memcmp(&old, &s_set, sizeof old) == 0) return;  // the phone repeats the settings with every reading
   persist_write_data(KEY_SETTINGS, &s_set, sizeof s_set);
-  APP_LOG(APP_LOG_LEVEL_INFO, "settings: dial %02x ink %d date %d secs %d chrono %d sub %d hours %d zero %d words %d", s_set.dial, s_set.ink, s_set.date, s_set.secs, s_set.chrono, s_set.sub, s_set.hours, s_set.zero, s_set.words);
-  if (old.sub != s_set.sub || old.hours != s_set.hours || old.zero != s_set.zero || old.words != s_set.words || old.left != s_set.left) {
+  APP_LOG(APP_LOG_LEVEL_INFO, "settings: dial %02x ink %d date %d secs %d chrono %d sub %d hours %d zero %d words %d low %d", s_set.dial, s_set.ink, s_set.date, s_set.secs, s_set.chrono, s_set.sub, s_set.hours, s_set.zero, s_set.words, s_set.low);
+  if (old.sub != s_set.sub || old.hours != s_set.hours || old.zero != s_set.zero || old.words != s_set.words || old.left != s_set.left || old.low != s_set.low || (s_set.low && old.date != s_set.date)) {
     wipe_stop();
     draw_look(0);
   }
@@ -943,19 +1040,26 @@ static void say_hello(void *d) {
   DictionaryIterator *out;
   if (app_message_outbox_begin(&out) == APP_MSG_OK) { dict_write_int32(out, MESSAGE_KEY_HELLO, persist_exists(KEY_WORDS_ID) ? persist_read_int(KEY_WORDS_ID) : 0); app_message_outbox_send(); }
 }
-static void battery_handler(BatteryChargeState c) { (void)c; if (side_kind(0) == SUB_BATTERY || side_kind(1) == SUB_BATTERY) redraw(); }
-__attribute__((unused)) static void ub_change(AnimationProgress p, void *ctx) { (void)p; (void)ctx; place_seconds(); redraw(); }
+static void battery_handler(BatteryChargeState c) { (void)c; if (side_kind(0) == SUB_BATTERY || side_kind(1) == SUB_BATTERY || side_kind(2) == SUB_BATTERY) redraw(); }
+static void refit(void) {
+  fit_layout(); place_seconds(); redraw();
+#if defined(PROFILE)
+  APP_LOG(APP_LOG_LEVEL_INFO, "free height %d", free_h());
+#endif
+}
+__attribute__((unused)) static void ub_change(AnimationProgress p, void *ctx) { (void)p; (void)ctx; refit(); }
+__attribute__((unused)) static void ub_done(void *ctx) { (void)ctx; refit(); }
 
 static void win_load(Window *w) {
   Layer *root = window_get_root_layer(w);
   GRect b = layer_get_bounds(root);
   load_dial(b.size);
-  load_sub(0, 0);
-  load_sub(0, 1);
+  for (int i = 0; i < 3; i++) load_sub(0, i);
+  fit_layout();
   s_canvas = layer_create(b);
   layer_set_update_proc(s_canvas, update_proc);
   layer_add_child(root, s_canvas);
-  s_secs = layer_create(GRect(0, 0, SUB_S, SUB_S));
+  s_secs = layer_create(GRect(0, 0, FULL.g.sub_s, FULL.g.sub_s));
   layer_set_update_proc(s_secs, seconds_proc);
   layer_add_child(s_canvas, s_secs);
   s_over = layer_create(b);
@@ -976,7 +1080,7 @@ static void win_unload(Window *w) { (void)w; wipe_stop(); free(s_frame); layer_d
 
 int main(void) {
   int size = persist_get_size(KEY_SETTINGS);
-  if (size == (int)sizeof s_set || size == (int)offsetof(Settings, zero) || size == (int)offsetof(Settings, left)) persist_read_data(KEY_SETTINGS, &s_set, size);
+  if (size == (int)sizeof s_set || size == (int)offsetof(Settings, low) || size == (int)offsetof(Settings, zero) || size == (int)offsetof(Settings, left)) persist_read_data(KEY_SETTINGS, &s_set, size);
 #if defined(TEST_DIAL)
 #if !defined(TEST_HOURS)
 #define TEST_HOURS 0
@@ -984,7 +1088,13 @@ int main(void) {
 #if !defined(TEST_NO_WORDS)
 #define TEST_NO_WORDS 0
 #endif
-  s_set = (Settings){.hours = TEST_HOURS, .words = TEST_NO_WORDS ? TEXT_OFF << 4 | TEXT_OFF : 0, .dial = GColorFromHEX(TEST_DIAL).argb, .date = 1, .secs = SECS_GLANCE, .chrono = 1, .sub = TEST_SUB};
+#if !defined(TEST_NO_DATE)
+#define TEST_NO_DATE 0
+#endif
+#if !defined(TEST_LOW)
+#define TEST_LOW 0
+#endif
+  s_set = (Settings){.low = TEST_LOW, .hours = TEST_HOURS, .words = TEST_NO_WORDS ? TEXT_OFF << 4 | TEXT_OFF : 0, .dial = GColorFromHEX(TEST_DIAL).argb, .date = !TEST_NO_DATE, .secs = SECS_GLANCE, .chrono = 1, .sub = TEST_SUB};
 #endif
   sanitise();
   s_dial_now = due_dial();
@@ -1000,7 +1110,7 @@ int main(void) {
   app_timer_register(6000, flip, NULL);
 #endif
   app_focus_service_subscribe_handlers((AppFocusHandlers){.did_focus = focus_handler});
-  unobstructed_area_service_subscribe((UnobstructedAreaHandlers){.change = ub_change}, NULL);
+  unobstructed_area_service_subscribe((UnobstructedAreaHandlers){.change = ub_change, .did_change = ub_done}, NULL);
 #if !defined(TEST_DIAL)
   app_message_register_inbox_received(inbox);
   app_message_open(400, 32);

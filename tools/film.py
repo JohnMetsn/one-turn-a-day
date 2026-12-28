@@ -34,9 +34,9 @@ def shots():
             out.append((old, new, (m - 120) * 6 if new else 0, seg))
     return out
 
-# pictures for the store: (file, dial, HHMMSSDD, level, right dial[, left dial, its level, long hand, 12 hours])
+# pictures for the store: (file, dial, HHMMSSDD, level, right dial[, left dial, its level, long hand, 12 hours, bottom dial, date window])
 STILLS = [('orange', 'FF5500', 20083624, 88, 0), ('navy', '000055', 10083624, 68, 7, 3, 35, 2, 1), ('ivory', 'FFFFAA', 14083624, 88, 0),
-          ('racing_green', '005500', 10083624, 62, 9, 1, 88, 2, 1), ('black', '000000', 20083624, 14, 4)]
+          ('racing_green', '005500', 10083624, 62, 9, 1, 88, 1, 1, 3, 0), ('black', '000000', 20083624, 14, 4)]
 
 def wanted(what):
     if what == 'stills': return [s[1:] for s in STILLS]
