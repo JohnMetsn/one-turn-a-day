@@ -32,6 +32,7 @@ section{padding-top:28px}
 section+section{margin-top:28px;border-top:1px solid var(--line)}
 h2{font:600 1.375rem/1.25 var(--serif);margin-bottom:14px}
 h3{font-size:1rem;font-weight:600}
+input[type=text]{display:block;width:100%;min-height:48px;margin-top:12px;padding:10px 14px;border:1px solid var(--edge);border-radius:12px;background:var(--well);color:var(--fg);font:inherit;font-size:max(1rem,16px);text-transform:uppercase}
 .hint{color:var(--muted);font-size:.875rem;margin-top:8px}
 .hint.hot{color:var(--lume)}
 .tip p{color:var(--muted);font-size:.875rem}
@@ -101,7 +102,8 @@ button:focus-visible,.sw input:focus-visible{outline:3px solid var(--fg);outline
   <div class="now"><p id="when">Dial colour</p><h1 id="name">Orange</h1><p id="kind">24-hour dial</p><p id="saved" role="status"></p></div>
 </div><div class="track"></div></header>
 <main>
-<section><h2 id="hh">Hours</h2><div class="seg" id="hours" role="radiogroup" aria-labelledby="hh"></div><p class="hint" id="hourhint"></p></section>
+<section><h2 id="hh">Hours</h2><div class="seg" id="hours" role="radiogroup" aria-labelledby="hh"></div><p class="hint" id="hourhint"></p>
+  <label class="sw" id="zerobox"><span>0 instead of 24<small id="zerohint"></small></span><input type="checkbox" role="switch" id="zero"></label></section>
 <section><h2 id="hc">Colour</h2>
   <div class="seg" id="mode" role="radiogroup" aria-labelledby="hc"></div>
   <div id="every" class="item" hidden><h3 id="he">New colour every</h3><div class="seg" id="rot" role="radiogroup" aria-labelledby="he"></div><p class="hint" id="nexthint"></p></div>
@@ -110,7 +112,7 @@ button:focus-visible,.sw input:focus-visible{outline:3px solid var(--fg);outline
   <button type="button" class="more" id="more" aria-expanded="false" aria-controls="chart"><i></i><span></span></button>
   <div id="chart" hidden><div class="all" id="all" role="group" aria-label="All 64 colours"></div>
     <p class="hint" id="paint"></p></div>
-  <div class="item"><h3 id="hi">Numerals and markings</h3><div class="seg" id="ink" role="radiogroup" aria-labelledby="hi"></div><p class="hint" id="inkhint"></p></div>
+  <div class="item" id="inkbox"><h3 id="hi">Numerals and markings</h3><div class="seg" id="ink" role="radiogroup" aria-labelledby="hi"></div><p class="hint" id="inkhint"></p></div>
   <div class="item" id="lightbox"><h3 id="hl">Backlight</h3><div class="seg" id="light" role="radiogroup" aria-labelledby="hl"></div><p class="hint" id="lighthint"></p></div>
 </section>
 <section><h2>Small dials</h2>
@@ -126,6 +128,12 @@ button:focus-visible,.sw input:focus-visible{outline:3px solid var(--fg);outline
   <div class="item"><h3 id="hc2">Long thin hand</h3><div class="seg" id="chrono" role="radiogroup" aria-labelledby="hc2"></div><p class="hint" id="chronohint"></p></div>
   <div class="item" id="secsbox"><h3 id="hs">Seconds run</h3><div class="seg" id="secs" role="radiogroup" aria-labelledby="hs"></div><p class="hint" id="secshint"></p></div>
 </section>
+<section><h2>Words on the dial</h2>
+  <div class="item"><h3 id="ht">Top</h3><div class="seg" id="top_" role="radiogroup" aria-labelledby="ht"></div>
+    <input type="text" id="toptext" maxlength="40" autocomplete="off" autocapitalize="characters" spellcheck="false" enterkeyhint="done" aria-label="Your words at the top"><p class="hint" id="tophint"></p></div>
+  <div class="item"><h3 id="hb">Bottom</h3><div class="seg" id="bottom_" role="radiogroup" aria-labelledby="hb"></div>
+    <input type="text" id="bottomtext" maxlength="40" autocomplete="off" autocapitalize="characters" spellcheck="false" enterkeyhint="done" aria-label="Your words at the bottom"><p class="hint" id="bottomhint"></p></div>
+</section>
 <section><h2>Hands and date</h2>
   <label class="sw"><span>Date<small id="datehint"></small></span><input type="checkbox" role="switch" id="date"></label>
   <label class="sw"><span>Hour hand jumps on the hour<small>It points at the current hour instead of moving slowly to the next.</small></span><input type="checkbox" role="switch" id="step"></label>
@@ -136,10 +144,12 @@ button:focus-visible,.sw input:focus-visible{outline:3px solid var(--fg);outline
 </main>
 <script>
 // w, h, subdial offset, date y/w/h, digits, chrono, hub, then hands: tail, base, widest at, width, length, tip, edge, slit from/to (as in main.c)
-var FACES={emery:{rgb:1,art:"@@EMERY@@",art12:"@@EMERY12@@",noon:"@@EMERYNOON@@",subs:"@@EMERY_SUBS@@",pt:[114,85,58],w:200,h:228,sx:43,lx:[27,29.5,27.8],dy:79,dw:37,dh:27,df:23,cl:104,hub:10,hr:[0,4,33,17,62,3,4,13,54],mi:[0,4,45,12,84,3,3,14,73],sm:[6,3,12,8,22,2,2,5,19]},
-gabbro:{art:"@@GABBRO@@",art12:"@@GABBRO12@@",noon:"@@GABBRONOON@@",subs:"@@GABBRO_SUBS@@",pt:[154,97,68],w:260,h:260,sx:58,lx:[38,34,34.3],dy:90,dw:38,dh:28,df:24,cl:119,hub:12,hr:[0,5,40,20,74,3,4,16,65],mi:[0,5,56,14,106,3,3,17,92],sm:[8,3,15,9,27,2,2,7,23]}},F=FACES.emery;
+var FACES={emery:{rgb:1,art:"@@EMERY@@",art12:"@@EMERY12@@",noon:"@@EMERYNOON@@",zero:"@@EMERY_ZERO@@",zp:[78,22,179],subs:"@@EMERY_SUBS@@",pt:[114,85,58],words:"@@EMERY_WORDS@@",w:200,h:228,sx:43,lx:[27,29.5,27.8],dy:79,dw:37,dh:27,df:23,cl:104,hub:10,hr:[0,4,33,17,62,3,4,13,54],mi:[0,4,45,12,84,3,3,14,73],sm:[6,3,12,8,22,2,2,5,19]},
+gabbro:{art:"@@GABBRO@@",art12:"@@GABBRO12@@",noon:"@@GABBRONOON@@",zero:"@@GABBRO_ZERO@@",zp:[108,27,205],subs:"@@GABBRO_SUBS@@",pt:[154,97,68],words:"@@GABBRO_WORDS@@",w:260,h:260,sx:58,lx:[38,34,34.3],dy:90,dw:38,dh:28,df:24,cl:119,hub:12,hr:[0,5,40,20,74,3,4,16,65],mi:[0,5,56,14,106,3,3,17,92],sm:[8,3,15,9,27,2,2,7,23]},
+small:{art:"@@FLINT@@",art12:"@@FLINT12@@",noon:"@@FLINTNOON@@",zero:"@@FLINT_ZERO@@",zp:[52,14,130],zs:[40,24],subs:"@@FLINT_SUBS@@",pt:[83,63,42],words:"@@FLINT_WORDS@@",w:144,h:168,sx:32,lx:[19,21,20],dy:58,dw:27,dh:19,df:17,cl:72,hub:7,hr:[0,3,24,15,44,3,3,10,40],mi:[0,3,32,9,58,2,3,10,54],sm:[4,2,8,6,16,2,3,4,13]},
+chalk:{art:"@@CHALK@@",art12:"@@CHALK12@@",noon:"@@CHALKNOON@@",zero:"@@CHALK_ZERO@@",zp:[70,18,138],zs:[40,24],subs:"@@CHALK_SUBS@@",pt:[106,66,48],words:"@@CHALK_WORDS@@",w:180,h:180,sx:40,lx:[26,24,23.25],dy:60,dw:27,dh:19,df:17,cl:77,hub:8,hr:[0,4,27,15,50,3,3,11,44],mi:[0,3,38,10,71,2,3,12,62],sm:[5,2,10,7,18,2,2,4,15]}},F=FACES.emery;
 var PRE=[['Orange','#FF5500'],['Yellow','#FFAA00'],['Red','#AA0000'],['Racing green','#005500'],['Teal','#005555'],['Navy','#000055'],['Blue','#0055AA'],['Ivory','#FFFFAA'],['White','#FFFFFF'],['Black','#000000']];
-var S={dial:'#FF5500',ink:0,date:1,secs:1,chrono:1,step:0,sub:0,light:2,rot:0,rotset:1023,hours:0,left:0,lamp:1},px=null;
+var S={dial:'#FF5500',ink:0,date:1,secs:1,chrono:1,step:0,sub:0,light:2,rot:0,rotset:1023,hours:0,left:0,lamp:1,zero:0,top:0,bottom:0,toptext:'',bottomtext:''},px=null;
 function $(id){return document.getElementById(id);}
 function rgb(h){var v=parseInt(h.slice(1),16);return[(v>>16)/85,(v>>8&255)/85,(v&255)/85].map(Math.floor);}
 function white(d){return S.ink===1?false:S.ink===2?true:d[0]*30+d[1]*59+d[2]*11<110;}
@@ -162,8 +172,80 @@ function panel(c){return'rgb('+seen(c,c).join(',')+')';}
 var ROT=['#FF5500','#000055','#FFFFAA','#005500','#FFAA00','#000000','#AA0000','#FFFFFF','#005555','#0055AA'];
 function current(){var on=ROT.filter(function(c,i){return S.rotset>>i&1;}),t=new Date(),h,d;if(!S.rot||!on.length)return S.dial;
   h=Math.floor((t.getTime()/6e4-t.getTimezoneOffset())/60);d=Math.floor(h/24);return on[(S.rot===1?h:S.rot===2?d:Math.floor((d+3)/7))%on.length];}
+// The dial colour as shown: a black and white watch turns every colour into a white or a black dial
+function tone(h){var d=rgb(h);return F.bw?(white(d)?[0,0,0]:[3,3,3]):d;}
+// ---------------------------------------------------------------- the wearer's own words
+// Drawn here for every kind of screen and sent to the watch as pixels: the same lettering, arc and sizes as in
+// tools/bake.py. The small screens use its letters made of whole pixels.
+var GLYPHS="@@GLYPHS@@",PIX="@@PIX@@",PLAIN={'Ł':'L','Ø':'O','Æ':'AE','Œ':'OE','Đ':'D','Þ':'TH','’':"'",'‘':"'",'“':'"','”':'"','–':'-','—':'-','…':'...'};
+var MARKS={0x301:['..X','.X.'],0x300:['X..','.X.'],0x30C:['X.X','.X.'],0x302:['.X.','X.X'],0x30A:['.X.','.X.'],0x308:['...','X.X'],0x303:['...','XXX'],0x304:['...','XXX'],0x306:['X.X','.X.'],0x307:['...','.X.'],0x30B:['.XX','XX.']};
+var WORDS_AT={emery:{arc:55,cap:[7.6,6.6,7],gap:[.5,1,.4],y:[0,-39.5,57.5],max:[92,66,140]},gabbro:{arc:60,cap:[9,7.4,7.6],gap:[.8,1,.5],y:[0,-44,50],max:[118,84,120]},
+  small:{y:[-38,-30,43],max:[62,62,94]},chalk:{y:[-40,-32,39],max:[74,74,82]}};
+// Writing the dial has no letters for, such as Japanese or Cyrillic, in the phone's own font: straight lines, as large as
+// they fit. px: smallest and largest size, w: widest line and y: middle, each above and below the centre.
+var OTHER={emery:{px:[11,16,13],w:[86,140],y:[67,173]},gabbro:{px:[12,16,14],w:[110,118],y:[82,180]},small:{px:[11,16,11],w:[60,94],y:[49,127]},chalk:{px:[11,16,11],w:[76,80],y:[57,128]}};
+for(var ok in FACES)FACES[ok].other=OTHER[ok];
+for(var fk in FACES)FACES[fk].at=WORDS_AT[fk];
+var made={};
+// Upper case with only the characters the dial's lettering has
+function clean(X,t){return(t||'').toUpperCase().replace(/[‘’]/g,"'").replace(/[“”]/g,'"').replace(/[—]/g,'–').replace(/\s+/g,' ').trim().split('').map(function(c){
+  if(!X.at.arc){c=PLAIN[c]||c;return c.split('').map(function(d){return d===' '||PIX[d]||PIX[d.normalize('NFD')[0]]?d:'';}).join('');}
+  return GLYPHS[c]?c:GLYPHS[c.normalize('NFD')[0]]?c.normalize('NFD')[0]:'';}).join('').replace(/ +/g,' ').trim();}
+function wide(X,l,t){var a=X.at;return t.split('').reduce(function(n,c){return n+(a.arc?GLYPHS[c][0]*2*a.cap[l]/741+a.gap[l]:c===' '?3:PIX[PIX[c]?c:c.normalize('NFD')[0]].split(' ')[0].length+1);},0)-(a.arc?0:1);}
+function base(c){return c.normalize('NFD')[0];}
+function tidy(t){return(t||'').toUpperCase().replace(/[‘’]/g,"'").replace(/[“”]/g,'"').replace(/—/g,'–').replace(/\s+/g,' ').replace(/(?![♥★©®™])\p{Extended_Pictographic}|[\u200d\ufe0f\u{1f1e6}-\u{1f1ff}\u{1f3fb}-\u{1f3ff}]/gu,'').trim();}
+function foreign(t){return Array.from(tidy(t)).some(function(c){return!GLYPHS[c]&&!GLYPHS[base(c)]&&!PLAIN[c];});}
+var FONT=' "Hiragino Sans","Hiragino Kaku Gothic ProN","Noto Sans CJK JP","Noto Sans JP",sans-serif';
+// The largest size that fits on one line, or on two above the centre
+function otherLines(X,n,g,t){var o=X.other,W=o.w[n],h=X.box[n][3],cs=Array.from(tidy(t)),all=cs.length,min=o.px[0]-(/[\u2e80-\u9fff\uac00-\ud7af\uff00-\uffef]/.test(t)?0:2);
+  function w(s){return g.measureText(s).width;}
+  for(;cs.length;cs.pop()){var s=cs.join('').trim();for(var px=o.px[n?2:1];px>=min;px--){g.font='600 '+px+'px'+FONT;if(w(s)<=W)return{px:px,l:[s],all:cs.length===all};
+    if(n||2*px>h)continue;var best=null,spaces=cs.indexOf(' ')>=0;
+    for(var i=1;i<cs.length;i++){if(spaces&&cs[i]!==' ')continue;var a=cs.slice(0,i).join('').trim(),b=cs.slice(i).join('').trim(),m=Math.max(w(a),w(b));if(m<=W&&(!best||m<best.m))best={m:m,l:[a,b]};}
+    if(best)return{px:px,l:best.l,all:cs.length===all,sp:spaces};}}
+  return{l:[],all:!all};}
+function otherLetter(X,n,t){var b=X.box[n],w=b[2],h=b[3],Q=8,cv=document.createElement('canvas'),out=new Uint8Array(w*h),i,j,p,q;cv.width=w*Q;cv.height=h*Q;cv.lang=/[\u3040-\u30ff]/.test(t)?'ja':'';
+  var g=cv.getContext('2d',{willReadFrequently:true}),L=otherLines(X,n,g,t);g.fillStyle='#fff';g.setTransform(Q,0,0,Q,0,0);g.font='600 '+L.px+'px'+FONT;
+  L.l.forEach(function(s,k){var top=Math.round(X.other.y[n]-L.l.length*L.px/2)+k*L.px;g.fillText(s,Math.round(X.w/2-g.measureText(s).width/2)-b[0],top-b[1]+L.px*.88);});
+  var d=g.getImageData(0,0,w*Q,h*Q).data;
+  for(j=0;j<h;j++)for(i=0;i<w;i++){var v=0;for(q=0;q<Q;q++)for(p=0;p<Q;p++)v+=d[((j*Q+q)*w*Q+i*Q+p)*4+3];v/=64*255;out[j*w+i]=X.at.arc?Math.min(3,Math.floor(Math.pow(v,.8)*3+.5)):v>.41?3:0;}
+  var f=room(X);for(i=0;i<out.length;i++)if(!f[(b[1]+Math.floor(i/w))*X.w+b[0]+i%w])out[i]=0;
+  return{px:out,text:L.l.join(L.sp?' ':''),all:L.all&&tidy(t).length>=t.trim().length};}
+// Splits the top words over its two lines and shortens what does not fit. The large lettering may be squeezed a little.
+function lines(X,n,t){var m=X.at.max,lim=X.at.arc?1.25:1;t=clean(X,t);
+  for(;t;t=t.slice(0,-1).trim()){if(n){var w=wide(X,2,t)/m[2];if(w<=lim)return[[2,t,Math.max(1,w)]];continue;}
+    var one=wide(X,0,t)/m[0];if(one<=1)return[[0,t,1]];
+    var best=[[0,t,one]],cost=one;t.split('').forEach(function(c,i){if(c!==' ')return;var a=t.slice(0,i),b=t.slice(i+1),u=wide(X,0,a)/m[0],v=wide(X,1,b)/m[1];if(Math.max(u,v)<=1||Math.max(u,v)<cost){cost=Math.max(u,v);best=[[0,a,Math.max(1,u)],[1,b,Math.max(1,v)]];}});
+    if(cost<=lim)return best;}
+  return[];}
+// Every place that is empty on all three dials, so own words never run into a numeral
+function room(X){if(X.free)return X.free;var W=X.w,N=W*X.h,f=new Uint8Array(N).fill(1);[X.art,X.art12,X.noon].forEach(function(a){var s=atob(a),p=new Uint8Array(N),i;for(i=0;i<N;i++)p[i]=s.charCodeAt(i>>2)>>(6-2*(i&3))&3;
+  X.words.forEach(function(r){p.fill(0,r[0]*W+r[1],r[0]*W+r[2]);});for(i=0;i<N;i++)if(p[i])f[i]=0;});return X.free=f;}
+// The words above (n 0) or below (n 1) the centre as levels 0-3 in their box, and as text the way they fitted
+function letter(X,n){var t=n?S.bottomtext:S.toptext,key=[X.w,X.h,n,t].join('|');if(made[key])return made[key];if(foreign(t))return made[key]=otherLetter(X,n,t);
+  var b=X.box[n],a=X.at,w=b[2],h=b[3],out=new Uint8Array(w*h),ls=lines(X,n,t),i,j;
+  if(!a.arc)ls.forEach(function(l){var x=Math.floor(X.w/2-wide(X,l[0],l[1])/2+.5)-b[0],y=Math.floor(X.h/2+a.y[l[0]]-2)-b[1];
+    function dot(p,q){if(p>=0&&p<w&&q>=0&&q<h)out[q*w+p]=3;}
+    l[1].split('').forEach(function(c){if(c===' '){x+=3;return;}var d=PIX[c]?[c]:c.normalize('NFD').split(''),g=PIX[d[0]].split(' ');
+      g.forEach(function(r,q){r.split('').forEach(function(v,p){if(v==='X')dot(x+p,y+q);});});
+      var m=MARKS[d[1]&&d[1].charCodeAt(0)];if(m)m.forEach(function(r,q){r.split('').forEach(function(v,p){if(v==='X')dot(x+p+Math.floor((g[0].length-3)/2),y-2+q);});});
+      x+=g[0].length+1;});});
+  else{var Q=8,cv=document.createElement('canvas'),g=cv.getContext('2d',{willReadFrequently:true});cv.width=w*Q;cv.height=h*Q;g.fillStyle='#fff';
+    ls.forEach(function(l){var cap=a.cap[l[0]],k=cap/741*2,gap=a.gap[l[0]],x=-wide(X,l[0],l[1])/l[2]/2;
+      l[1].split('').forEach(function(c){var G=GLYPHS[c],ad=(G[0]*k+gap)/l[2],m=x+ad/2,r=l[0]?0:m/a.arc;x+=ad;if(c===' ')return;
+        g.setTransform(Q,0,0,Q,(X.w/2-b[0])*Q,(X.h/2-b[1])*Q);
+        if(l[0])g.translate(m,a.y[l[0]]);else{g.rotate(r);g.translate(0,-a.arc);}
+        g.translate(0,cap/2);g.scale(k/l[2],k);g.translate(-G[0]/2,0);g.fill(new Path2D(G[1]));if(G[2])g.fill(new Path2D(GLYPHS[G[2]][1]));});});
+    var d=g.getImageData(0,0,w*Q,h*Q).data;
+    for(j=0;j<h;j++)for(i=0;i<w;i++){var v=0,p,q;for(q=0;q<Q;q++)for(p=0;p<Q;p++)v+=d[((j*Q+q)*w*Q+i*Q+p)*4+3];out[j*w+i]=Math.min(3,Math.floor(Math.pow(v/64/255,.8)*3+.5));}}
+  var f=room(X);for(i=0;i<out.length;i++)if(!f[(b[1]+Math.floor(i/w))*X.w+b[0]+i%w])out[i]=0;
+  var fit=ls.map(function(l){return l[1];}).join(' ');
+  return made[key]={px:out,text:fit,all:fit===clean(X,t)&&fit.length>=t.toUpperCase().replace(/\s+/g,' ').trim().length};}
+// For the phone script: all kinds of screens, two bits a pixel, as hex
+function own(){if(S.top!==2&&S.bottom!==2)return null;var all={};for(var n in FACES){var o='';[0,1].forEach(function(k){var p=letter(FACES[n],k).px;for(var i=0;i<p.length;i+=4)o+=('0'+(p[i]<<6|p[i+1]<<4|p[i+2]<<2|p[i+3]).toString(16)).slice(-2);});all[n]=o;}return all;}
 function css(c){return'rgb('+c.map(function(v){return v*85;}).join(',')+')';}
-function face(n){F=FACES[n]||FACES.emery;px=null;var c=$('cv');c.width=F.w;c.height=F.h;c.className=F.w===F.h?'round':'';}
+// The older rectangular watches share one drawing; three of them are black and white
+function face(n){F=FACES[/^(aplite|basalt|diorite|flint)$/.test(n)?'small':n]||FACES.emery;F.bw=/^(aplite|diorite|flint)$/.test(n);F.quiet=/^(aplite|basalt|chalk|diorite)$/.test(n);F.nosteps=n==='aplite';px=null;var c=$('cv');c.width=F.w;c.height=F.h;c.className=F.w===F.h?'round':'';}
 // A symmetric outline and the leaf hand made of it: gap, body and, on light dials, the lume inside
 function shape(g,x,a,q,col){g.save();g.translate(x,F.h/2);g.rotate(a*2*Math.PI);g.fillStyle=col;g.beginPath();
   q.concat(q.slice().reverse().map(function(o){return[o[0],-o[1]];})).forEach(function(o){g.lineTo(o[1],-o[0]);});g.fill();g.restore();}
@@ -171,9 +253,12 @@ function leaf(g,x,a,f,e,gap,body,slit){shape(g,x,a,[[-f[0],f[1]/2+e],[f[2],f[3]/
   if(slit)shape(g,x,a,[[f[7],.75],[f[2],f[3]/2-f[6]],[f[8],.4]],slit);}
 // The whole dial; for the wipe on another canvas and without the minute hand
 function draw(cv,bare){
-  var g=(cv||$('cv')).getContext('2d',{willReadFrequently:true}),W=F.w,H=F.h,N=W*H,d=rgb(current()),w=white(d),k=w?[3,3,3]:[0,0,0],p=[],i,j,X=W/2,Y=H/2,L='#ffffaa';
+  var g=(cv||$('cv')).getContext('2d',{willReadFrequently:true}),W=F.w,H=F.h,N=W*H,d=tone(current()),w=F.bw?!d[0]:white(d),k=w?[3,3,3]:[0,0,0],p=[],i,j,X=W/2,Y=H/2,L=F.bw?'#fff':'#ffffaa',zs=F.zs||[44,28];
   for(i=0;i<4;i++)p.push([0,1,2].map(function(c){return Math.floor((d[c]*(3-i)+k[c]*i+1)/3)*85;}));
-  if(!px||px.hours!==S.hours+'/'+S.left){var s=atob([F.art,F.art12,F.noon][S.hours]);px=new Uint8Array(N);px.hours=S.hours+'/'+S.left;for(i=0;i<s.length;i++)for(j=0;j<4;j++)px[i*4+j]=s.charCodeAt(i)>>(6-2*j)&3;}
+  var key=[S.hours,S.left,S.zero,S.top,S.bottom,S.toptext,S.bottomtext].join('/');if(!px||px.hours!==key){var s=atob([F.art,F.art12,F.noon][S.hours]);px=new Uint8Array(N);px.hours=key;for(i=0;i<s.length;i++)for(j=0;j<4;j++)px[i*4+j]=s.charCodeAt(i)>>(6-2*j)&3;
+    F.words.forEach(function(r){if(r[0]>H/2?S.bottom:S.top)px.fill(0,r[0]*W+r[1],r[0]*W+r[2]);});
+    [0,1].forEach(function(n){if((n?S.bottom:S.top)!==2)return;var b=F.box[n],o=letter(F,n).px;for(i=0;i<o.length;i++)if(o[i])px[(b[1]+Math.floor(i/b[2]))*W+b[0]+i%b[2]]=o[i];});
+    if(S.zero&&S.hours!==1)for(s=atob(F.zero),j=0;j<zs[1];j++)for(i=0;i<zs[0];i++){var n0=((S.hours?zs[1]:0)+j)*zs[0]+i;px[(F.zp[S.hours?2:1]+j)*W+F.zp[0]+i]=s.charCodeAt(n0>>2)>>(6-2*(n0&3))&3;}}
   var q=F.pt,z=q[2],sb=atob(F.subs),l=F.lx;
   [S.sub,S.left-1].forEach(function(v,side){if(v<0)return;var o=(v===8?9:v===7&&degF?8:v)*z*z,x0=side?l[0]:q[0];
     for(j=0;j<z;j++)for(i=0;i<z;i++){var a=i+.5-l[1],b=j+.5-z/2,n=o+j*z+i;if(a*a+b*b<=l[2]*l[2])px[(q[1]+j)*W+x0+i]=sb.charCodeAt(n>>2)>>(6-2*(n&3))&3;}});
@@ -186,14 +271,14 @@ function draw(cv,bare){
   var sec=S.secs?t.getSeconds()/60:0;
   [[X-F.sx,S.left?turn(S.left-1,t):sec,S.left-1],[X+F.sx,turn(S.sub,t),S.sub]].forEach(function(e){
     if(e[2]===6){g.fillStyle=ink;g.font='900 '+F.df+'px Inter,Arial,sans-serif';g.textAlign='center';g.textBaseline='middle';g.fillText(t.getDate(),e[0],Y+1);return;}
-    hand(e[0],e[1],F.sm,1);disc(e[0],4,ink);});
+    hand(e[0],e[1],F.sm,1);disc(e[0],F.bw?2:4,ink);});
   function long(a){shape(g,X,a,[[0,.5],[F.cl,.5]],ink);shape(g,X,a+.5,[[0,1],[F.hub*2,3],[F.hub*2.75,.5]],ink);}
   if(S.chrono===1)long(0);
   hand(X,S.hours===1?h%12/12:(h+(S.hours?12:0))/24,F.hr,2);if(!bare)hand(X,m/60,F.mi,2);
   if(S.date){var x=X-F.dw/2,y=Y+F.dy-F.dh/2;g.fillStyle=ink;g.fillRect(x,y,F.dw,F.dh);g.fillStyle=w?'#000':'#fff';g.fillRect(x+2,y+2,F.dw-4,F.dh-4);
     g.fillStyle=ink;g.font='900 '+F.df+'px Inter,Arial,sans-serif';g.textAlign='center';g.textBaseline='middle';g.fillText(t.getDate(),X,Y+F.dy+1);}
   if(S.chrono===2)long(sec);
-  disc(X,F.hub+1,dial);disc(X,F.hub,ink);disc(X,F.hub-2,'#000');disc(X,4,'#aaa');disc(X,2,'#000');
+  disc(X,F.hub+1,dial);disc(X,F.hub,ink);disc(X,F.hub-2,'#000');if(F.bw)disc(X,2,'#fff');else{disc(X,4,'#aaa');disc(X,2,'#000');}
   im=g.getImageData(0,0,W,H);p=im.data;var map=[];
   for(i=0;i<64;i++)map.push(seen([i>>4,i>>2&3,i&3],d));
   for(i=0;i<N*4;i+=4){j=map[Math.round(p[i]/85)*16+Math.round(p[i+1]/85)*4+Math.round(p[i+2]/85)];p[i]=j[0];p[i+1]=j[1];p[i+2]=j[2];}
@@ -208,7 +293,7 @@ function bake(){var keep=[S.dial,S.ink,S.light,S.rot],w=wipe;w.sec=new Date().ge
   try{as(w.from,w.a);as(w.to,w.b);}finally{S.dial=keep[0];S.ink=keep[1];S.light=keep[2];S.rot=keep[3];}}
 function frame(){var w=wipe;if(!w)return;var p=(performance.now()-w.t)/WIPE;if(p>=1){wipe=null;draw();return;}
   if(S.secs&&w.sec!==new Date().getSeconds())bake();
-  var g=$('cv').getContext('2d'),X=F.w/2,Y=F.h/2,a=w.at+(p<.5?2*p*p:1-2*(1-p)*(1-p)),q=(w.at-.25)*2*Math.PI,d=rgb(w.to[0]);
+  var g=$('cv').getContext('2d'),X=F.w/2,Y=F.h/2,a=w.at+(p<.5?2*p*p:1-2*(1-p)*(1-p)),q=(w.at-.25)*2*Math.PI,d=tone(w.to[0]);
   function col(c){return'rgb('+c.join(',')+')';}
   function dials(){g.drawImage(w.a,0,0);g.save();g.beginPath();g.moveTo(X,Y);g.arc(X,Y,F.w+F.h,q,q+(a-w.at)*2*Math.PI);g.closePath();g.clip();g.drawImage(w.b,0,0);g.restore();}
   dials();leaf(g,X,a,F.mi,2,col(w.c[0]),col(w.c[1]),w.slit&&col(w.c[2]));
@@ -218,12 +303,12 @@ function frame(){var w=wipe;if(!w)return;var p=(performance.now()-w.t)/WIPE;if(p
 function halt(){if(wipe){cancelAnimationFrame(wipe.id);wipe=null;}}
 function still(){return matchMedia('(prefers-reduced-motion:reduce)').matches;}
 // Draws the dial; a change of its colours is wiped in if `move` is set
-function refresh(move){var c=current(),d=rgb(c),w=white(d),key=[c,w,light(d)].join(),old=last;last=[c,S.ink,S.light];
+function refresh(move){var c=current(),d=tone(c),w=F.bw?!d[0]:white(d),key=[F.bw?'':c,w,light(d)].join(),old=last;last=[c,S.ink,S.light];
   if(key===shown&&wipe)return bake();
   halt();
   if(key===shown||!move||!old||document.hidden||still()){shown=key;return draw();}
   shown=key;wipe={t:performance.now(),at:new Date().getMinutes()/60,from:old,to:last,a:document.createElement('canvas'),b:document.createElement('canvas'),
-    c:[seen(d,d),seen(w?[3,3,2]:[0,0,0],d),seen([3,3,2],d)],slit:!w&&d[0]+d[1]+d[2]<7};
+    c:[seen(d,d),seen(w?[3,3,F.bw?3:2]:[0,0,0],d),seen([3,3,2],d)],slit:!w&&d[0]+d[1]+d[2]<7};
   wipe.a.width=wipe.b.width=F.w;wipe.a.height=wipe.b.height=F.h;bake();frame();}
 
 // ---------------------------------------------------------------- page
@@ -232,13 +317,13 @@ var NAMES=('Black,Navy,Royal blue,Bright blue,Racing green,Teal,Blue,Azure,Green
   'Maroon,Plum,Indigo,Ultramarine,Olive,Dark grey,Slate blue,Periwinkle,Leaf green,Sage,Steel blue,Light blue,Grass green,Light green,Aquamarine,Ice blue,'+
   'Red,Raspberry,Purple,Violet,Brown,Old rose,Mauve,Lavender,Mustard,Khaki,Light grey,Pale blue,Lime,Pale lime,Mint,Pale cyan,'+
   'Bright red,Crimson,Hot pink,Magenta,Orange,Coral,Rose,Orchid,Yellow,Peach,Pink,Lilac,Lemon,Soft yellow,Ivory,White').split(',');
-function name(h){var c=rgb(h);return NAMES[c[0]*16+c[1]*4+c[2]];}
+function name(h){var c=tone(h);return NAMES[c[0]*16+c[1]*4+c[2]];}
 function send(m){return window.Pebble?Pebble.sendMessage('pkjs',m):Promise.reject();}
 // Settings pages may only reach declared domains; the Pebble app opens these links in the browser after asking.
 $('coffee').onclick=$('source').onclick=function(e){if(window.Pebble&&Pebble.openUrl){e.preventDefault();Pebble.openUrl(this.href).catch(function(){});}};
 var fade=0;
 function said(t,bad){var s=$('saved');s.textContent=t;s.className=bad?'on bad':'on';clearTimeout(fade);if(!bad)fade=setTimeout(function(){s.className='';},1200);}
-function save(){send({type:'set',settings:S}).then(function(){said('Saved');},function(){said('Not saved. Try again.',1);});show(1);}
+function save(){send({type:'set',settings:S,words:own()}).then(function(){said('Saved');},function(){said('Not saved. Try again.',1);});show(1);}
 
 // 64 colours as 8 families of 8: by hue, the greys last; dark to light inside each
 function hue(h){var c=rgb(h),mx=Math.max.apply(0,c),mn=Math.min.apply(0,c),d=mx-mn;if(!d)return 9;return mx===c[0]?((c[1]-c[2])/d+6)%6:mx===c[1]?(c[2]-c[0])/d+2:(c[0]-c[1])/d+4;}
@@ -254,7 +339,7 @@ function seg(key,o,pick){o.forEach(function(p){radio($(key),key,p[0],pick||funct
 function check(key,v){[].forEach.call(document.getElementsByName(key),function(n){n.checked=+n.value===v;});}
 function pressed(n,on){n.setAttribute('aria-pressed',!!on);}
 function paint(n,h){var c=seen(rgb(h),rgb(h));n.style.setProperty('--c',panel(rgb(h)));n.style.setProperty('--k',c[0]*.3+c[1]*.59+c[2]*.11<125?'#fff':'#000');}
-function fixed(h){S.dial=h;S.rot=0;save();}
+function fixed(h){S.dial=h;if(F.bw)S.ink=0;S.rot=0;save();}
 
 var ten=[],chart=[],every=2,warned=0;
 PRE.forEach(function(p){var n=make('button'),i=ROT.indexOf(p[1]);n.type='button';n.appendChild(make('span','disc'));n.appendChild(make('span','',p[0]));
@@ -264,19 +349,29 @@ PRE.forEach(function(p){var n=make('button'),i=ROT.indexOf(p[1]);n.type='button'
 ALL.forEach(function(h){var n=make('button');n.type='button';n.setAttribute('aria-label',name(h));n.onclick=function(){fixed(h);};$('all').appendChild(n);chart.push([n,h]);});
 $('more').onclick=function(){var o=$('chart').hidden;$('chart').hidden=!o;this.setAttribute('aria-expanded',o);
   if(o)$('all').scrollIntoView({block:'nearest',behavior:still()?'auto':'smooth'});};
-seg('mode',[[0,'One colour'],[1,'Take turns']],function(v){if(v)S.rot=every;else{every=S.rot||every;S.rot=0;}warned=0;save();});
+seg('mode',[[0,'One colour'],[1,'Take turns']],function(v){if(v){S.rot=every;if(F.bw){S.rotset=160;S.ink=0;}}else{every=S.rot||every;S.rot=0;}warned=0;save();});
 seg('hours',[[0,'24 hours'],[2,'Noon on top'],[1,'12 hours']],function(v){halt();S.hours=v;save();});
 seg('rot',[[1,'Hour'],[2,'Day'],[3,'Week']]);
 seg('ink',[[0,'Auto'],[1,'Black'],[2,'White']]);
 seg('light',[[2,'Dial colour'],[1,'White'],[0,'Normal']]);
 seg('secs',[[0,'Off'],[1,'When I look'],[2,'Always']]);
-['date','step','lamp'].forEach(function(k){$(k).onchange=function(){S[k]=$(k).checked?1:0;save();};});
+// The words: typing shows up at once and is saved after a short pause
+var wait=0,FIRST={top:['Twenty four hours','Twelve hours'],bottom:['One turn a day','Two turns a day']};
+['top','bottom'].forEach(function(k){
+  [[0,'Original'],[2,'My own'],[1,'Off']].forEach(function(p){radio($(k+'_'),k,p[0],function(v){S[k]=v;if(v===2&&!S[k+'text'])S[k+'text']=FIRST[k][S.hours===1?1:0].toUpperCase();save();}).appendChild(make('span','',p[1]));});
+  $(k+'text').oninput=function(){S[k+'text']=this.value;clearTimeout(wait);wait=setTimeout(save,700);wordhints();refresh();};
+  $(k+'text').onchange=function(){clearTimeout(wait);save();};
+  $(k+'text').onkeydown=function(e){if(e.key==='Enter')this.blur();};});
+function wordhints(){['top','bottom'].forEach(function(k,n){var on=S[k]===2,t=S[k+'text'].trim(),o=on?letter(F,n):{},fit=o.text;
+  $(k+'text').hidden=!on;if(document.activeElement!==$(k+'text'))$(k+'text').value=S[k+'text'];
+  hint(k+'hint',!on||!t||o.all?'':fit?'On this watch it reads “'+fit+'”.':'The dial has no letters for this.');});}
+['date','step','lamp','zero'].forEach(function(k){$(k).onchange=function(){S[k]=$(k).checked?1:0;save();};});
 
 var HINT={hours:['The hour hand goes round once a day. Midnight is at the top, noon at the bottom.','The usual clock face.','A 24-hour dial that follows the sun. Noon is at the top, midnight at the bottom.'],
   ink:['Picks whichever is easier to read on your dial colour.','',''],
   light:['The watch’s own light, a cool blue-white. Warm dials look pale in it.','The same balanced white for every dial.','The light is tinted to suit your dial colour.'],
   chrono:['','Rests at 60, as on a stopped chronograph.','Counts the seconds in the middle of the dial.'],
-  secs:['The hand rests at 60.','Runs for up to 15 seconds when you raise your wrist or the backlight comes on.','Updates the screen every second and uses more battery.'],
+  secs:['The hand rests at 60.','Runs for up to 15 seconds when you raise your wrist','Updates the screen every second and uses more battery.'],
   rot:['','Changes on the hour.','Changes at midnight.','Changes every Monday.']};
 var SUBS=[['Watch battery','In percent. Works without the phone.'],['Phone battery','In percent.'],['Chance of rain','In percent, for your first weather location.'],['UV index','For your first weather location.'],['Next event','Counts down the last 30 minutes before it starts.'],['Minutes','Minutes of the current half hour, as on a chronograph.'],['Date','The day of the month. You can turn off the date window below.'],['Temperature','For your first weather location, in the unit set in the Pebble app.'],['Steps today','Up to 10,000. Counted by the watch; needs Pebble Health turned on.']];
 // The left dial shows the seconds (S.left 0) or, like the right one, a reading (S.left = its number + 1)
@@ -290,8 +385,8 @@ SUBS.forEach(function(t,i){var l=radio($('sub'),'sub',i,set),d=make('div');d.app
 // The six small dials, drawn sharp for the phone with the geometry of gauge() and icon() in tools/bake.py:
 // the chosen one in the dial colour, the others in quiet print
 var artof='',R0=26.5;
-function thumbs(){var d=rgb(current()),key=[d,S.ink,S.light,sel(),F.w,degF].join();if(key===artof)return;artof=key;
-  var k=white(d)?[3,3,3]:[0,0,0],px=Math.ceil(78*Math.max(2,window.devicePixelRatio||1));
+function thumbs(){var d=tone(current()),key=[d,S.ink,S.light,sel(),F.w,degF].join();if(key===artof)return;artof=key;
+  var k=(F.bw?!d[0]:white(d))?[3,3,3]:[0,0,0],px=Math.ceil(78*Math.max(2,window.devicePixelRatio||1));
   [].forEach.call($('sub').querySelectorAll('canvas'),function(cv,v){
     var on=v===sel(),p=[],i;
     for(i=0;i<4;i++)p.push('rgb('+(on?seen([0,1,2].map(function(c){return Math.floor((d[c]*(3-i)+k[c]*i+1)/3);}),d):[0,1,2].map(function(c){return Math.round(([32,31,28][c]*(3-i)+[214,208,190][c]*i)/3);})).join(',')+')');
@@ -324,21 +419,22 @@ function thumb(g,v,z,p){
 function hint(id,t){var el=$(id);if(el.textContent!==t)el.textContent=t;el.hidden=!t;}
 // Everything that follows the dial colour of the moment, which can change by itself
 function head(){var c=current(),on=ROT.filter(function(h,i){return S.rotset>>i&1;});
-  $('when').textContent=['Dial colour','Colour this hour','Colour today','Colour this week'][S.rot]||'Dial colour';$('name').textContent=name(c);
-  hint('nexthint',S.rot&&on.length>1?HINT.rot[S.rot]+' Next: '+name(on[(on.indexOf(c)+1)%on.length])+'.':'');thumbs();}
+  $('when').textContent=F.bw?'Dial':['Dial colour','Colour this hour','Colour today','Colour this week'][S.rot]||'Dial colour';$('name').textContent=name(c);
+  hint('nexthint',S.rot&&on.length>1&&(!F.bw||S.rotset===160)?HINT.rot[S.rot]+' Next: '+name(on[(on.indexOf(c)+1)%on.length])+'.':'');thumbs();}
 // Puts S on the page
 function show(move){var r=!!S.rot,own=!PRE.some(function(p){return p[1]===S.dial;});
   ['hours','ink','light','secs','chrono','rot'].forEach(function(k){check(k,S[k]);});check('sub',sel());check('side',side);check('lmode',S.left?1:0);
   $('leftbox').hidden=!!side;$('grid').hidden=sel()<0;$('secsbox').hidden=S.left>0&&S.chrono!==2;check('mode',r?1:0);
-  $('every').hidden=!r;$('more').hidden=r;$('chart').hidden=r||$('more').getAttribute('aria-expanded')!=='true';
+  $('every').hidden=!r;$('more').hidden=r||F.bw;$('inkbox').hidden=F.bw;$('chart').hidden=r||F.bw||$('more').getAttribute('aria-expanded')!=='true';
   $('ten').className='ten '+(r?'turns':'one');$('ten').setAttribute('aria-label',r?'Colours that take turns':'Dial colour');
-  ten.forEach(function(t){paint(t[0],t[1]);pressed(t[0],r?S.rotset>>t[2]&1:S.dial===t[1]);});
+  ten.forEach(function(t){paint(t[0],t[1]);t[0].hidden=F.bw&&t[2]!==5&&t[2]!==7;pressed(t[0],r?S.rotset>>t[2]&1:F.bw?name(S.dial)===name(t[1]):S.dial===t[1]);});
   chart.forEach(function(t){paint(t[0],t[1]);pressed(t[0],!r&&S.dial===t[1]);});
-  hint('tenhint',!r?'':warned?'At least two colours have to stay in.':'Tap a colour to leave it out or bring it back.');$('tenhint').classList.toggle('hot',!!warned);
+  hint('tenhint',!r||F.bw&&!warned?'':warned?'At least two colours have to stay in.':'Tap a colour to leave it out or bring it back.');$('tenhint').classList.toggle('hot',!!warned);
   paint($('more'),S.dial);$('more').firstChild.hidden=!own;$('more').lastChild.textContent=own?'All 64 colours: '+name(S.dial):'All 64 colours';
-  $('kind').textContent=S.hours===1?'12-hour dial':'24-hour dial';hint('hourhint',HINT.hours[S.hours]);hint('datehint','Takes the place of the '+[12,6,24][S.hours]+'.');
-  hint('inkhint',HINT.ink[S.ink]);hint('lighthint',HINT.light[S.light]);hint('secshint',HINT.secs[S.secs]);hint('chronohint',HINT.chrono[S.chrono]);hint('subhint',sel()<0?'':SUBS[sel()][1]);
-  ['date','step','lamp'].forEach(function(k){$(k).checked=!!S[k];});
+  $('kind').textContent=S.hours===1?'12-hour dial':'24-hour dial';hint('hourhint',HINT.hours[S.hours]);hint('datehint','Takes the place of the '+[12,6,S.zero?0:24][S.hours]+'.');
+  $('zerobox').hidden=S.hours===1;check('top',S.top);check('bottom',S.bottom);wordhints();hint('zerohint',S.hours===2&&S.date?'The date window covers it now. You can turn that off below.':'');
+  hint('inkhint',HINT.ink[S.ink]);hint('lighthint',HINT.light[S.light]);hint('secshint',HINT.secs[S.secs]+(S.secs===1?F.quiet?'.':' or the backlight comes on.':''));hint('chronohint',HINT.chrono[S.chrono]);hint('subhint',sel()<0?'':SUBS[sel()][1]);
+  ['date','step','lamp','zero'].forEach(function(k){$(k).checked=!!S[k];});
   head();refresh(move);}
 
 var poll=0;
@@ -361,7 +457,7 @@ function status(n){
   },function(){if(kind===sel()&&at===side)tell('No answer from the phone. Open this page again to retry.',1);});}
 
 function render(r){degF=!!r.fahrenheit;face(r.platform);shown='';for(var k in r.settings)S[k]=r.settings[k];every=S.rot||every;
-  $('lightbox').hidden=!F.rgb;$('paint').textContent=F.rgb?'Drawn roughly as they look on your watch with the light on. Without the light they are softer.':'Drawn roughly as they look on your watch.';
+  $('lightbox').hidden=!F.rgb;$('sub').children[8].hidden=F.nosteps;$('hc').textContent=F.bw?'Dial':'Colour';$('paint').textContent=F.rgb?'Drawn roughly as they look on your watch with the light on. Without the light they are softer.':'Drawn roughly as they look on your watch.';
   show();if(r.platform!==undefined)status(0);edge();}
 // Keeps whatever gets focus clear of the preview
 function edge(){document.documentElement.style.scrollPaddingTop=$('top').offsetHeight+12+'px';}

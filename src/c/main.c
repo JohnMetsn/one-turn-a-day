@@ -3,12 +3,16 @@
 // The printed dial is a baked 4-bit bitmap (tools/bake.py) recoloured through its palette; only hands and date are drawn live.
 #include <pebble.h>
 #include "look_watch.h"
+#include "words.h"
 
 #if defined(TEST_DIAL) && !defined(TEST_SUB)
 #define TEST_SUB 0
 #endif
 
 // All sizes in display pixels.
+#if defined(PBL_PLATFORM_APLITE) || defined(PBL_PLATFORM_BASALT) || defined(PBL_PLATFORM_DIORITE) || defined(PBL_PLATFORM_FLINT)
+#define SMALL_RECT  // 144 x 168: every older watch but Time Round
+#endif
 #if defined(PBL_PLATFORM_GABBRO)
 #define SUB_DX 58
 #define SUB_X 154       // the right subdial's patch, as cropped in tools/bake.py
@@ -23,6 +27,34 @@
 #define HUB_R 12
 #define DATE_FONT RESOURCE_ID_DATE_24
 #define DATE_LINE 24
+#elif defined(PBL_PLATFORM_CHALK)
+#define SUB_DX 40
+#define SUB_X 106
+#define SUB_Y 66
+#define SUB_S 48
+#define LEFT_X 26
+#define SUB_R4 93
+#define DATE_Y 60
+#define DATE_W 27
+#define DATE_H 19
+#define CHRONO_LEN 77
+#define HUB_R 8
+#define DATE_FONT RESOURCE_ID_DATE_17
+#define DATE_LINE 17
+#elif defined(SMALL_RECT)
+#define SUB_DX 32
+#define SUB_X 83
+#define SUB_Y 63
+#define SUB_S 42
+#define LEFT_X 19
+#define SUB_R4 80
+#define DATE_Y 58
+#define DATE_W 27
+#define DATE_H 19
+#define CHRONO_LEN 72
+#define HUB_R 7
+#define DATE_FONT RESOURCE_ID_DATE_17
+#define DATE_LINE 17
 #else                   // Time 2: rectangular dial, see tools/bake.py
 #define SUB_DX 43
 #define SUB_X 114
@@ -40,6 +72,10 @@
 #endif
 
 #define KEY_SETTINGS 1
+// The wearer's own words come from the phone as pixels, 2 bits each, for both WORDS_BOX one after the other
+#define KEY_WORDS_ID 3     // tells the phone which words are here; missing while they are being replaced
+#define KEY_WORDS_PART 100  // and on, WORDS_PART bytes each
+#define WORDS_PART 200
 #define GLANCE_SECONDS 15  // at most; lowering the arm stops the seconds sooner
 
 enum { INK_AUTO, INK_BLACK, INK_WHITE };
@@ -51,6 +87,27 @@ enum { SUB_BATTERY, SUB_PHONE, SUB_RAIN, SUB_UV, SUB_EVENT, SUB_MINUTES, SUB_DAT
 #endif
 enum { CHRONO_OFF, CHRONO_REST, CHRONO_SECONDS };
 enum { ROT_OFF, ROT_HOUR, ROT_DAY, ROT_WEEK };
+// where the 0 goes in place of the 24: ZEROS in tools/bake.py
+#if defined(PBL_PLATFORM_CHALK)
+#define ZERO_W 40
+#define ZERO_H 24
+#define ZERO_X 70
+#define ZERO_Y 18
+#define ZERO_NOON_Y 138
+#elif defined(SMALL_RECT)
+#define ZERO_W 40
+#define ZERO_H 24
+#define ZERO_X 52
+#define ZERO_Y 14
+#define ZERO_NOON_Y 130
+#else
+#define ZERO_W 44
+#define ZERO_H 28
+#define ZERO_X PBL_IF_ROUND_ELSE(108, 78)
+#define ZERO_Y PBL_IF_ROUND_ELSE(27, 22)
+#define ZERO_NOON_Y PBL_IF_ROUND_ELSE(205, 179)
+#endif
+enum { TEXT_ORIGINAL, TEXT_OFF, TEXT_OWN };
 enum { HOURS_24, HOURS_12, HOURS_NOON };  // NOON: 24 hours with noon on top
 enum { LIGHT_SYSTEM, LIGHT_WHITE, LIGHT_DIAL };
 enum { SECS_OFF, SECS_GLANCE, SECS_ALWAYS };
@@ -69,12 +126,18 @@ typedef struct {
   uint16_t rot_set; // which of ROT_COLOURS take part, one bit each
   uint8_t left;    // what the left subdial shows: 0 the seconds, else SUB_* + 1. From here on newer than 0.5, so older saved settings still load
   uint8_t no_lamp; // do not turn the light on at a look. Was a zero padding byte, so saved settings of 1.0 load with the light on
+  uint8_t zero;    // 0 instead of 24 on the 24-hour dials. Newer than 1.2, whose saved settings end before it
+  uint8_t words;   // the words above the centre in the low 4 bits, those below it in the high ones: TEXT_*. In 1.3 from the start
 } Settings;
+_Static_assert(offsetof(Settings, zero) == 14, "settings saved by 1.1 and 1.2 are 14 bytes long");
 
 static Settings s_set = {.dial = GColorOrangeARGB8, .ink = INK_AUTO, .date = 1, .secs = SECS_GLANCE, .chrono = 1, .step = 0, .sub = SUB_BATTERY, .light = LIGHT_DIAL, .rot = ROT_OFF, .hours = HOURS_24, .rot_set = 0x3FF, .left = 0};
 static Window *s_win;
 static Layer *s_canvas;
 static GBitmap *s_dial;
+#if defined(PBL_BW)
+static GBitmap *s_next;  // black and white has no palette to recolour, so a new look is wiped in from a second bitmap
+#endif
 static GColor s_pal[16];  // 0-7 the dial on show, 8-15 the colour being wiped in
 static GFont s_date_font;
 static GColor s_ink, s_face;  // print and dial colour of the look being drawn, see use_look()
@@ -116,6 +179,9 @@ static uint8_t due_dial(void) {
 // Fills half of the palette (0 = the look on show, 1 = the next one) for the current colour.
 static void fill_look(int half) {
   GColor d = (GColor){.argb = s_dial_now | 0xC0}, ink = ink_is_white(d) ? GColorWhite : GColorBlack, *pal = s_pal + half * 8;
+#if defined(PBL_BW)
+  d = gcolor_equal(ink, GColorWhite) ? GColorBlack : GColorWhite;  // two looks: a white dial or a black one
+#endif
   s_inks[half] = ink;
   for (int i = 0; i < 8; i++) pal[i] = GColorBlack;
   for (int i = 0; i < 4; i++) {
@@ -140,6 +206,7 @@ static int32_t s_wipe_from, s_wipe_sweep;  // the minute hand's resting angle an
 static bool s_wipe_lit;
 static int s_wipe_frames;
 static void tint_light(void);
+static void draw_look(int half);
 // Moves the pixels between two angles (clockwise, less than half a turn apart) to the new look.
 static void wipe_wedge(int32_t from, int32_t to) {
   GSize z = gbitmap_get_bounds(s_dial).size;
@@ -150,7 +217,12 @@ static void wipe_wedge(int32_t from, int32_t to) {
     uint8_t *row = px + y * stride;
     // cross products with both edges, stepped along the row
     int32_t py = y - z.h / 2, f = fx * py + fy * (z.w / 2), t = tx * py + ty * (z.w / 2);
+#if defined(PBL_BW)
+    const uint8_t *next = gbitmap_get_data(s_next) + y * stride;
+    for (int x = 0; x < z.w; x++, f -= fy, t -= ty) if (f >= 0 && t < 0) row[x >> 3] = (row[x >> 3] & ~(1 << (x & 7))) | (next[x >> 3] & 1 << (x & 7));
+#else
     for (int x = 0; x < z.w; x++, f -= fy, t -= ty) if (f >= 0 && t < 0) row[x >> 1] |= x & 1 ? 0x08 : 0x80;
+#endif
   }
 }
 static void wipe_update(Animation *a, const AnimationProgress p) {
@@ -171,11 +243,17 @@ static void wipe_done(Animation *a, bool finished, void *ctx) {
   s_wipe = NULL;
   uint8_t *px = gbitmap_get_data(s_dial);
   int n = gbitmap_get_bytes_per_row(s_dial) * gbitmap_get_bounds(s_dial).size.h;
+#if defined(PBL_BW)
+  memcpy(px, gbitmap_get_data(s_next), n);
+  gbitmap_destroy(s_next);
+  s_next = NULL;
+#else
   for (int i = 0; i < n; i++) px[i] &= 0x77;
+#endif
   memcpy(s_pal, s_pal + 8, 8 * sizeof *s_pal);
   s_inks[0] = s_inks[1];
   if (!s_wipe_lit) tint_light();
-  APP_LOG(APP_LOG_LEVEL_INFO, "wipe: %d frames, finished %d", s_wipe_frames, finished);
+  APP_LOG(APP_LOG_LEVEL_INFO, "wipe: %d frames, finished %d, heap free %u", s_wipe_frames, finished, (unsigned)heap_bytes_free());
   redraw();
 }
 static const AnimationImplementation WIPE = {.update = wipe_update};
@@ -189,6 +267,14 @@ static void change_colours(bool move) {
   if (memcmp(s_pal, s_pal + 8, 8 * sizeof *s_pal) == 0) { tint_light(); return; }
 #if defined(CAPTURE)
   move = false;  // the film draws its own wipe
+#endif
+#if defined(PBL_BW)
+  if (move && s_dial) {
+    free(s_frame);  // not used while the hand wipes, and the first Pebbles have no room for both
+    s_frame = NULL; s_frame_ok = false;
+    s_next = gbitmap_create_blank(gbitmap_get_bounds(s_dial).size, GBitmapFormat1Bit);
+    if (s_next) draw_look(1); else { move = false; APP_LOG(APP_LOG_LEVEL_WARNING, "wipe: no memory, heap free %u", (unsigned)heap_bytes_free()); }
+  }
 #endif
   if (move && s_dial && (s_wipe = animation_create())) {
     time_t now = time(NULL);
@@ -204,49 +290,112 @@ static void change_colours(bool move) {
     s_wipe = NULL;
   }
   fill_look(0);  // no animation: switch at once
+#if defined(PBL_BW)
+  if (s_next) { gbitmap_destroy(s_next); s_next = NULL; }
+  draw_look(0);
+#endif
   tint_light();
   redraw();
 }
 // The look of whatever sits at this angle on the dial: new once the hand has passed it.
 static void look_at(int32_t angle) { use_look(s_wipe && ((angle - s_wipe_from) & (TRIG_MAX_ANGLE - 1)) < s_wipe_sweep); }
 
+// The artwork is stored with a palette index in every 4 bits, see tools/bake.py. Color watches keep it like that, black and
+// white ones get the finished picture. `half` as in fill_look().
+static GBitmap *target(int half) {
+#if defined(PBL_BW)
+  if (half) return s_next;
+#endif
+  (void)half;
+  return s_dial;
+}
+static void put(GBitmap *bmp, int half, int x, int y, uint8_t v) {
+  uint8_t *row = gbitmap_get_data(bmp) + y * gbitmap_get_bytes_per_row(bmp);
+#if defined(PBL_BW)
+  GColor c = v == 0 ? s_pal[half * 8] : v < 4 ? s_inks[half] : GColorBlack;
+  if (gcolor_equal(c, GColorWhite)) row[x >> 3] |= 1 << (x & 7); else row[x >> 3] &= ~(1 << (x & 7));
+#else
+  (void)half;
+  row[x >> 1] = x & 1 ? (row[x >> 1] & 0xF0) | v : (row[x >> 1] & 0x0F) | v << 4;
+#endif
+}
+static void load_art(int half, uint32_t res, uint32_t from, GRect r) {
+  uint8_t line[PBL_DISPLAY_WIDTH / 2];
+  ResHandle h = resource_get_handle(res);
+  for (int y = 0; y < r.size.h; y++) {
+    resource_load_byte_range(h, from + y * (r.size.w / 2), line, r.size.w / 2);
+    for (int x = 0; x < r.size.w; x++) put(target(half), half, r.origin.x + x, r.origin.y + y, x & 1 ? line[x >> 1] & 15 : line[x >> 1] >> 4);
+  }
+}
+static int text_mode(int below) { return below ? s_set.words >> 4 : s_set.words & 15; }
+// The wearer's own words. The settings page keeps them off the numerals, so only their print is copied.
+static void load_words(int half) {
+  if ((text_mode(0) != TEXT_OWN && text_mode(1) != TEXT_OWN) || !persist_exists(KEY_WORDS_ID)) return;
+  uint8_t part[WORDS_PART];
+  int at = 0, have = -1;
+  for (int k = 0; k < 2; k++) {
+    const uint8_t *b = WORDS_BOX[k];
+    for (int i = 0; i < b[2] * b[3]; i++, at++) {
+      if (text_mode(k) != TEXT_OWN) continue;
+      int byte = at / 4;
+      if (byte / WORDS_PART != have) {
+        have = byte / WORDS_PART;
+        memset(part, 0, sizeof part);
+        persist_read_data(KEY_WORDS_PART + have, part, sizeof part);
+      }
+      uint8_t v = part[byte % WORDS_PART] >> (6 - 2 * (at & 3)) & 3;
+      if (v) put(target(half), half, b[0] + i % b[2], b[1] + i / b[2], v);
+    }
+  }
+}
 // Reads the chosen dial into the bitmap; the right subdial has to be put back afterwards.
-static void load_print(void) {
-  if (!s_dial) return;
-  GSize size = gbitmap_get_bounds(s_dial).size;
-  ResHandle h = resource_get_handle(s_set.hours == HOURS_12 ? RESOURCE_ID_DIAL12 : s_set.hours == HOURS_NOON ? RESOURCE_ID_DIALNOON : RESOURCE_ID_DIAL);
-  uint8_t *px = gbitmap_get_data(s_dial);
-  uint16_t stride = gbitmap_get_bytes_per_row(s_dial);
-  for (int y = 0; y < size.h; y++) resource_load_byte_range(h, y * (size.w / 2), px + y * stride, size.w / 2);
+static void load_print(int half) {
+  if (!target(half)) return;
+  load_art(half, s_set.hours == HOURS_12 ? RESOURCE_ID_DIAL12 : s_set.hours == HOURS_NOON ? RESOURCE_ID_DIALNOON : RESOURCE_ID_DIAL, 0,
+           GRect(0, 0, PBL_DISPLAY_WIDTH, PBL_DISPLAY_HEIGHT));
+  for (unsigned i = 0; i < ARRAY_LENGTH(WORDS); i++)
+    if (text_mode(WORDS[i][0] > PBL_DISPLAY_HEIGHT / 2) != TEXT_ORIGINAL)
+      for (int x = WORDS[i][1]; x < WORDS[i][2]; x++) put(target(half), half, x, WORDS[i][0], 0);
+  load_words(half);
+  if (!s_set.zero || s_set.hours == HOURS_12) return;
+  int noon = s_set.hours == HOURS_NOON;  // the 0 is at the bottom then
+  load_art(half, RESOURCE_ID_ZERO, noon * ZERO_H * ZERO_W / 2, GRect(ZERO_X, noon ? ZERO_NOON_Y : ZERO_Y, ZERO_W, ZERO_H));
 }
 static void load_dial(GSize size) {
+#if defined(PBL_BW)
+  s_dial = gbitmap_create_blank(size, GBitmapFormat1Bit);
+#else
   s_dial = gbitmap_create_blank_with_palette(size, GBitmapFormat4BitPalette, s_pal, false);
+#endif
   if (!s_dial) { APP_LOG(APP_LOG_LEVEL_ERROR, "dial: out of memory"); return; }
-  load_print();
+  load_print(0);
 }
 
 // What a subdial shows (SUB_*), or -1 for the seconds. side: 0 right, 1 left.
 static int side_kind(int side) { return side ? s_set.left - 1 : s_set.sub; }
 // Copies the artwork of one subdial into the dial bitmap. Only the round part, as the corners belong to the dial.
-static void load_sub(int side) {
+static void load_sub(int half, int side) {
   int kind = side_kind(side);
-  if (!s_dial || kind < 0) return;
+  if (!target(half) || kind < 0) return;
   ResHandle h = resource_get_handle(RESOURCE_ID_SUBS);
-  uint8_t *px = gbitmap_get_data(s_dial), line[SUB_S / 2];
-  uint16_t stride = gbitmap_get_bytes_per_row(s_dial);
+  uint8_t line[SUB_S / 2];
   uint32_t row = SUB_S / 2, base = kind * row * SUB_S;
-  int cx = PBL_IF_ROUND_ELSE(2 * SUB_S, 2 * SUB_S + 2);  // the centre in quarter pixels; half a pixel off the middle on Time 2
+  // the centre in quarter pixels; half a pixel off the middle on Time 2
+#if defined(PBL_PLATFORM_EMERY)
+  int cx = 2 * SUB_S + 2;
+#else
+  int cx = 2 * SUB_S;
+#endif
   for (int y = 0; y < SUB_S; y++) {
     resource_load_byte_range(h, base + y * row, line, row);
-    uint8_t *to = px + (SUB_Y + y) * stride;
     for (int x = 0; x < SUB_S; x++) {
       int dx = 4 * x + 2 - cx, dy = 4 * y + 2 - 2 * SUB_S, tx = x + (side ? LEFT_X : SUB_X);
       if (dx * dx + dy * dy > SUB_R4 * SUB_R4) continue;
-      uint8_t v = x & 1 ? line[x >> 1] & 15 : line[x >> 1] >> 4;
-      to[tx >> 1] = tx & 1 ? (to[tx >> 1] & 0xF0) | v : (to[tx >> 1] & 0x0F) | v << 4;
+      put(target(half), half, tx, SUB_Y + y, x & 1 ? line[x >> 1] & 15 : line[x >> 1] >> 4);
     }
   }
 }
+static void draw_look(int half) { load_print(half); load_sub(half, 0); load_sub(half, 1); }
 
 #if defined(CAPTURE)
 // Capture build for the store pictures and the film: tools/capture.py sends the clock, the battery level and the colour.
@@ -295,6 +444,12 @@ typedef struct { int8_t tail, base, max_at, max_w, len, tip, edge, slit0, slit1;
 #if defined(PBL_PLATFORM_GABBRO)
 static const Hand HOUR = {0, 5, 40, 20, 74, 3, 4, 16, 65}, MINUTE = {0, 5, 56, 14, 106, 3, 3, 17, 92};
 static const Hand SMALL = {8, 3, 15, 9, 27, 2, 2, 7, 23};
+#elif defined(PBL_PLATFORM_CHALK)
+static const Hand HOUR = {0, 4, 27, 15, 50, 3, 3, 11, 44}, MINUTE = {0, 3, 38, 10, 71, 2, 3, 12, 62};
+static const Hand SMALL = {5, 2, 10, 7, 18, 2, 2, 4, 15};
+#elif defined(SMALL_RECT)
+static const Hand HOUR = {0, 3, 24, 15, 44, 3, 3, 10, 40}, MINUTE = {0, 3, 32, 9, 58, 2, 3, 10, 54};
+static const Hand SMALL = {4, 2, 8, 6, 16, 2, 3, 4, 13};
 #else
 static const Hand HOUR = {0, 4, 33, 17, 62, 3, 4, 13, 54}, MINUTE = {0, 4, 45, 12, 84, 3, 3, 14, 73};
 static const Hand SMALL = {6, 3, 12, 8, 22, 2, 2, 5, 19};
@@ -325,7 +480,7 @@ static void leaf(GContext *ctx, GPoint o, int32_t angle, const Hand *h, int gap,
   bool dark = gcolor_equal(s_ink, GColorWhite);
   shape(ctx, o, angle, body, 3, dark ? lume : GColorBlack);
   // on near-white dials the lume would hollow the hand out, so there it stays solid black
-  if (!dark && dial.r + dial.g + dial.b < 7) shape(ctx, o, angle, slit, 3, lume);
+  if (!dark && (PBL_IF_BW_ELSE(false, dial.r + dial.g + dial.b < 7))) shape(ctx, o, angle, slit, 3, lume);
 }
 
 static void disc(GContext *ctx, GPoint o, int r, GColor c) {
@@ -358,8 +513,12 @@ static void hub(GContext *ctx, GPoint o) {
   disc(ctx, o, HUB_R + 1, s_face);
   disc(ctx, o, HUB_R, s_ink);
   disc(ctx, o, HUB_R - 2, GColorBlack);
+#if defined(PBL_BW)
+  disc(ctx, o, 2, GColorWhite);
+#else
   disc(ctx, o, 4, GColorLightGray);
   disc(ctx, o, 2, GColorBlack);
+#endif
 }
 // The long thin hand with its spade, at rest or running.
 static void long_hand(GContext *ctx, GPoint o, int32_t angle) {
@@ -384,6 +543,7 @@ static void day_number(GContext *ctx, GPoint c, int day) {
   graphics_draw_text(ctx, d, s_date_font, GRect(c.x - 40, c.y - ts.h / 2 - DATE_LINE / 12 - 1, 80, ts.h + 6),
                      GTextOverflowModeWordWrap, GTextAlignmentCenter, NULL);
 }
+#define SUB_HUB PBL_IF_BW_ELSE(2, 4)
 // Paints the whole face with its centre at o; b is the full screen in the same coordinates.
 static void paint(GContext *ctx, GRect b, GPoint o, int shift, int ub_h) {
   time_t now = time(NULL);
@@ -393,16 +553,16 @@ static void paint(GContext *ctx, GRect b, GPoint o, int shift, int ub_h) {
   graphics_fill_rect(ctx, b, 0, GCornerNone);
   if (s_dial) graphics_draw_bitmap_in_rect(ctx, s_dial, GRect(b.origin.x, b.origin.y - shift, b.size.w, b.size.h));
 
-  GColor lume = GColorPastelYellow;
+  GColor lume = PBL_IF_BW_ELSE(GColorWhite, GColorPastelYellow);
   // totalisers: running seconds on the left, the chosen reading on the right
   GPoint l = GPoint(o.x - SUB_DX, o.y), r = GPoint(o.x + SUB_DX, o.y);
   int32_t sa = side_kind(1) < 0 ? second_angle(&t) : sub_angle(&t, now, 1), ma = sub_angle(&t, now, 0);
   look_at(TRIG_MAX_ANGLE * 3 / 4);
   if (side_kind(1) == SUB_DATE) day_number(ctx, GPoint(l.x, l.y), t.tm_mday);
-  else { leaf(ctx, l, sa, &SMALL, 1, s_face, lume); disc(ctx, l, 4, s_ink); }
+  else { leaf(ctx, l, sa, &SMALL, 1, s_face, lume); disc(ctx, l, SUB_HUB, s_ink); }
   look_at(TRIG_MAX_ANGLE / 4);
   if (side_kind(0) == SUB_DATE) day_number(ctx, GPoint(r.x, r.y), t.tm_mday);
-  else { leaf(ctx, r, ma, &SMALL, 1, s_face, lume); disc(ctx, r, 4, s_ink); }
+  else { leaf(ctx, r, ma, &SMALL, 1, s_face, lume); disc(ctx, r, SUB_HUB, s_ink); }
 
   // the chronograph hand lies under the main hands so it never cuts them
   if (s_set.chrono == CHRONO_REST) long_hand(ctx, o, 0);
@@ -448,18 +608,20 @@ static void spent(int i) {
   if (i == 0 || s_n[1] % 5 == 0) APP_LOG(APP_LOG_LEVEL_INFO, "paint: full %d ms (%d), seconds %d ms (%d)", s_n[0] ? s_ms[0] / s_n[0] : 0, s_n[0], s_n[1] ? s_ms[1] / s_n[1] : 0, s_n[1]);
 }
 #endif
+// Bytes in one row of the screen: a byte holds one pixel, or eight on black and white.
+#define ROW_BYTES(fb, r) PBL_IF_BW_ELSE((r).min_x + gbitmap_get_bytes_per_row(fb), (r).max_x - (r).min_x + 1)
 static bool frame_copy(GContext *ctx, bool save) {
   GBitmap *fb = graphics_capture_frame_buffer(ctx);
   if (!fb) return false;
   int h = gbitmap_get_bounds(fb).size.h, n = 0;
   if (!s_frame) {
-    for (int y = 0; y < h; y++) { GBitmapDataRowInfo r = gbitmap_get_data_row_info(fb, y); n += r.max_x - r.min_x + 1; }
+    for (int y = 0; y < h; y++) { GBitmapDataRowInfo r = gbitmap_get_data_row_info(fb, y); n += ROW_BYTES(fb, r); }
     s_frame = malloc(n);
   }
   uint8_t *p = s_frame;
   for (int y = 0; y < h && s_frame; y++) {
     GBitmapDataRowInfo r = gbitmap_get_data_row_info(fb, y);
-    n = r.max_x - r.min_x + 1;
+    n = ROW_BYTES(fb, r);
     if (save) memcpy(p, r.data + r.min_x, n); else memcpy(r.data + r.min_x, p, n);
     p += n;
   }
@@ -471,14 +633,15 @@ static bool frame_copy(GContext *ctx, bool save) {
 static uint32_t s_hash;
 static int s_hash_shift;  // Quick View may slide the dial between the two frames
 static bool s_check;
-static uint32_t s_rows[2][260], s_cols[2][260];  // to say where the frames differ
+#define SIDE (PBL_DISPLAY_WIDTH > PBL_DISPLAY_HEIGHT ? PBL_DISPLAY_WIDTH : PBL_DISPLAY_HEIGHT)
+static uint32_t s_rows[2][SIDE], s_cols[2][SIDE];  // to say where the frames differ
 static uint32_t frame_hash(GContext *ctx, int k) {
-  for (int i = 0; i < 260; i++) s_rows[k][i] = s_cols[k][i] = 7;
+  for (int i = 0; i < SIDE; i++) s_rows[k][i] = s_cols[k][i] = 7;
   GBitmap *fb = graphics_capture_frame_buffer(ctx);
   uint32_t q = 2166136261u;
   for (int y = 0; fb && y < gbitmap_get_bounds(fb).size.h; y++) {
     GBitmapDataRowInfo r = gbitmap_get_data_row_info(fb, y);
-    for (int x = r.min_x; x <= r.max_x; x++) {
+    for (int x = r.min_x; x < r.min_x + ROW_BYTES(fb, r); x++) {
       q = (q ^ r.data[x]) * 16777619u;
       s_rows[k][y] = (s_rows[k][y] ^ r.data[x]) * 16777619u;
       s_cols[k][x] = (s_cols[k][x] ^ r.data[x]) * 16777619u;
@@ -515,6 +678,7 @@ static void seconds_proc(Layer *layer, GContext *ctx) {
 }
 // Clipping softens a hand differently right at the subdial layer's edge, so its outermost pixels come from the copy.
 static void mend_edge(GContext *ctx) {
+#if !defined(PBL_BW)  // nothing is softened there
   GRect f = layer_get_frame(s_secs);
   GBitmap *fb = graphics_capture_frame_buffer(ctx);
   if (!fb) return;
@@ -530,6 +694,7 @@ static void mend_edge(GContext *ctx) {
     p += r.max_x - r.min_x + 1;
   }
   graphics_release_frame_buffer(ctx, fb);
+#endif
 }
 static void over_proc(Layer *layer, GContext *ctx) {
   int ub_h, shift = shift_now(&ub_h);
@@ -552,7 +717,7 @@ static void over_proc(Layer *layer, GContext *ctx) {
   if (s_hash_shift != shift || s_wipe) return;
   bool same = frame_hash(ctx, 1) == s_hash;
   int x0 = 999, x1 = -1, y0 = 999, y1 = -1;
-  for (int i = 0; i < 260; i++) {
+  for (int i = 0; i < SIDE; i++) {
     if (s_rows[0][i] != s_rows[1][i]) { if (i < y0) y0 = i; y1 = i; }
     if (s_cols[0][i] != s_cols[1][i]) { if (i < x0) x0 = i; x1 = i; }
   }
@@ -657,7 +822,7 @@ static void tint_light(void) {
 #else
 static void tint_light(void) {}  // Round 2 has a plain backlight
 #endif
-static void light_handler(bool on) {
+__attribute__((unused)) static void light_handler(bool on) {  // the first Pebbles have no such event
 #if defined(PROFILE)
   APP_LOG(APP_LOG_LEVEL_INFO, "light %s", on ? "on" : "off");
 #endif
@@ -686,6 +851,8 @@ static void sanitise(void) {
   if (s_set.chrono > CHRONO_SECONDS) s_set.chrono = CHRONO_REST;
   if (s_set.hours > HOURS_NOON) s_set.hours = HOURS_24;
   if (s_set.no_lamp > 1) s_set.no_lamp = 0;
+  if (s_set.zero > 1) s_set.zero = 0;
+  if (text_mode(0) > TEXT_OWN || text_mode(1) > TEXT_OWN) s_set.words = 0;
   if (s_set.rot > ROT_WEEK) s_set.rot = ROT_OFF;
   if (s_set.light > LIGHT_DIAL) s_set.light = LIGHT_DIAL;
 }
@@ -697,6 +864,23 @@ static void capture_drawn(void *d) {
   if (app_message_outbox_begin(&out) == APP_MSG_OK) { dict_write_int32(out, MESSAGE_KEY_P_KIND, s_cap_time); app_message_outbox_send(); }
 }
 #endif
+// One part of the wearer's own words. They arrive in order; the last part makes them valid and shows them.
+static bool words_part(DictionaryIterator *it) {
+  static int next;
+  Tuple *id = dict_find(it, MESSAGE_KEY_W_ID), *n = dict_find(it, MESSAGE_KEY_W_PART), *d = dict_find(it, MESSAGE_KEY_W_DATA);
+  if (!id || !n || !d) return false;
+  int part = n->value->int32;
+  if (part == 0) { persist_delete(KEY_WORDS_ID); next = 0; }
+  if (part != next || d->type != TUPLE_BYTE_ARRAY || d->length > WORDS_PART || persist_write_data(KEY_WORDS_PART + part, d->value->data, d->length) < 0) { next = -1; return true; }
+  next++;
+  if (next * WORDS_PART < WORDS_BYTES) return true;
+  persist_write_int(KEY_WORDS_ID, id->value->int32);
+  APP_LOG(APP_LOG_LEVEL_INFO, "words: %d parts, id %d", next, (int)id->value->int32);
+  wipe_stop();
+  draw_look(0);
+  redraw();
+  return true;
+}
 static void inbox(DictionaryIterator *it, void *ctx) {
   (void)ctx;
   Tuple *t;
@@ -708,6 +892,7 @@ static void inbox(DictionaryIterator *it, void *ctx) {
   redraw();
   app_timer_register(90, capture_drawn, NULL);
 #endif
+  if (words_part(it)) return;
   bool any = false;
   Settings old = s_set;
   if ((t = dict_find(it, MESSAGE_KEY_S_DIAL))) { s_set.dial = GColorFromHEX(t->value->int32 & 0xFFFFFF).argb; any = true; }
@@ -720,6 +905,8 @@ static void inbox(DictionaryIterator *it, void *ctx) {
   if ((t = dict_find(it, MESSAGE_KEY_S_ROTSET))) { s_set.rot_set = t->value->int32 & 0x3FF; any = true; }
   if ((t = dict_find(it, MESSAGE_KEY_S_LEFT))) { s_set.left = t->value->int32; any = true; }
   if ((t = dict_find(it, MESSAGE_KEY_S_HOURS))) { s_set.hours = t->value->int32; any = true; }
+  if ((t = dict_find(it, MESSAGE_KEY_S_ZERO))) { s_set.zero = t->value->int32 != 0; any = true; }
+  if ((t = dict_find(it, MESSAGE_KEY_S_WORDS))) { s_set.words = t->value->int32; any = true; }
   if ((t = dict_find(it, MESSAGE_KEY_S_LIGHT))) { s_set.light = t->value->int32; any = true; }
   if ((t = dict_find(it, MESSAGE_KEY_S_LAMP))) { s_set.no_lamp = t->value->int32 == 0; any = true; }
   if ((t = dict_find(it, MESSAGE_KEY_S_SUB))) { s_set.sub = t->value->int32; any = true; }
@@ -741,12 +928,10 @@ static void inbox(DictionaryIterator *it, void *ctx) {
   sanitise();
   if (memcmp(&old, &s_set, sizeof old) == 0) return;  // the phone repeats the settings with every reading
   persist_write_data(KEY_SETTINGS, &s_set, sizeof s_set);
-  APP_LOG(APP_LOG_LEVEL_INFO, "settings: dial %02x ink %d date %d secs %d chrono %d sub %d hours %d", s_set.dial, s_set.ink, s_set.date, s_set.secs, s_set.chrono, s_set.sub, s_set.hours);
-  if (old.sub != s_set.sub || old.hours != s_set.hours || old.left != s_set.left) {
+  APP_LOG(APP_LOG_LEVEL_INFO, "settings: dial %02x ink %d date %d secs %d chrono %d sub %d hours %d zero %d words %d", s_set.dial, s_set.ink, s_set.date, s_set.secs, s_set.chrono, s_set.sub, s_set.hours, s_set.zero, s_set.words);
+  if (old.sub != s_set.sub || old.hours != s_set.hours || old.zero != s_set.zero || old.words != s_set.words || old.left != s_set.left) {
     wipe_stop();
-    load_print();
-    load_sub(0);
-    load_sub(1);
+    draw_look(0);
   }
   apply_triggers();
   change_colours(true);
@@ -756,17 +941,17 @@ static void inbox(DictionaryIterator *it, void *ctx) {
 static void say_hello(void *d) {
   (void)d;
   DictionaryIterator *out;
-  if (app_message_outbox_begin(&out) == APP_MSG_OK) { dict_write_int8(out, MESSAGE_KEY_HELLO, 1); app_message_outbox_send(); }
+  if (app_message_outbox_begin(&out) == APP_MSG_OK) { dict_write_int32(out, MESSAGE_KEY_HELLO, persist_exists(KEY_WORDS_ID) ? persist_read_int(KEY_WORDS_ID) : 0); app_message_outbox_send(); }
 }
 static void battery_handler(BatteryChargeState c) { (void)c; if (side_kind(0) == SUB_BATTERY || side_kind(1) == SUB_BATTERY) redraw(); }
-static void ub_change(AnimationProgress p, void *ctx) { (void)p; (void)ctx; place_seconds(); redraw(); }
+__attribute__((unused)) static void ub_change(AnimationProgress p, void *ctx) { (void)p; (void)ctx; place_seconds(); redraw(); }
 
 static void win_load(Window *w) {
   Layer *root = window_get_root_layer(w);
   GRect b = layer_get_bounds(root);
   load_dial(b.size);
-  load_sub(0);
-  load_sub(1);
+  load_sub(0, 0);
+  load_sub(0, 1);
   s_canvas = layer_create(b);
   layer_set_update_proc(s_canvas, update_proc);
   layer_add_child(root, s_canvas);
@@ -778,13 +963,28 @@ static void win_load(Window *w) {
   layer_add_child(s_canvas, s_over);
   place_seconds();
 }
+#if defined(SELFTEST) && !defined(PBL_PLATFORM_EMERY) && !defined(PBL_PLATFORM_GABBRO)
+// Development check: wipes back and forth between a light and a dark dial.
+static void flip(void *d) {
+  (void)d;
+  s_set.dial = ink_is_white((GColor){.argb = s_set.dial}) ? GColorOrangeARGB8 : GColorOxfordBlueARGB8;
+  change_colours(true); glance();
+  app_timer_register(7000, flip, NULL);
+}
+#endif
 static void win_unload(Window *w) { (void)w; wipe_stop(); free(s_frame); layer_destroy(s_over); layer_destroy(s_secs); layer_destroy(s_canvas); if (s_dial) gbitmap_destroy(s_dial); }
 
 int main(void) {
   int size = persist_get_size(KEY_SETTINGS);
-  if (size == (int)sizeof s_set || size == (int)offsetof(Settings, left)) persist_read_data(KEY_SETTINGS, &s_set, size);
+  if (size == (int)sizeof s_set || size == (int)offsetof(Settings, zero) || size == (int)offsetof(Settings, left)) persist_read_data(KEY_SETTINGS, &s_set, size);
 #if defined(TEST_DIAL)
-  s_set = (Settings){.dial = GColorFromHEX(TEST_DIAL).argb, .date = 1, .secs = SECS_GLANCE, .chrono = 1, .sub = TEST_SUB};
+#if !defined(TEST_HOURS)
+#define TEST_HOURS 0
+#endif
+#if !defined(TEST_NO_WORDS)
+#define TEST_NO_WORDS 0
+#endif
+  s_set = (Settings){.hours = TEST_HOURS, .words = TEST_NO_WORDS ? TEXT_OFF << 4 | TEXT_OFF : 0, .dial = GColorFromHEX(TEST_DIAL).argb, .date = 1, .secs = SECS_GLANCE, .chrono = 1, .sub = TEST_SUB};
 #endif
   sanitise();
   s_dial_now = due_dial();
@@ -796,6 +996,9 @@ int main(void) {
   apply_triggers();
   glance();
   battery_state_service_subscribe(battery_handler);
+#if defined(SELFTEST) && !defined(PBL_PLATFORM_EMERY) && !defined(PBL_PLATFORM_GABBRO)
+  app_timer_register(6000, flip, NULL);
+#endif
   app_focus_service_subscribe_handlers((AppFocusHandlers){.did_focus = focus_handler});
   unobstructed_area_service_subscribe((UnobstructedAreaHandlers){.change = ub_change}, NULL);
 #if !defined(TEST_DIAL)

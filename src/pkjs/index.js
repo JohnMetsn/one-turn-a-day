@@ -1,5 +1,5 @@
 // One Turn a Day PKJS: keeps the settings on the phone, reads the value for the right subdial and sends both to the watch.
-var DEFAULTS = { dial: '#FF5500', ink: 0, date: 1, secs: 1, chrono: 1, step: 0, sub: 0, light: 2, rot: 0, rotset: 1023, hours: 0, left: 0, lamp: 1 };
+var DEFAULTS = { dial: '#FF5500', ink: 0, date: 1, secs: 1, chrono: 1, step: 0, sub: 0, light: 2, rot: 0, rotset: 1023, hours: 0, left: 0, lamp: 1, zero: 0, top: 0, bottom: 0, toptext: '', bottomtext: '' };
 var STORE = 'oneturn.settings';
 // readings the phone provides, by S_SUB (0 watch battery, 5 minutes, 6 date and 8 steps need no phone)
 var SOURCES = {
@@ -85,7 +85,7 @@ function subscribeOne(o, kind) {
 function onWatch(kind) { return kind === 8 ? 9 : kind === 7 && localStorage.getItem('oneturn.unit') === 'F' ? 8 : kind; }
 function toMessage() {
   var s = settings(), c = parseInt(String(s.dial).replace('#', ''), 16);
-  var m = { S_DIAL: isNaN(c) ? 0xFF5500 : c, S_INK: +s.ink, S_DATE: +s.date, S_SECS: +s.secs, S_CHRONO: +s.chrono, S_STEP: +s.step, S_SUB: onWatch(+s.sub), S_LIGHT: +s.light, S_ROT: +s.rot, S_ROTSET: +s.rotset, S_HOURS: +s.hours, S_LAMP: +s.lamp, S_LEFT: +s.left ? onWatch(+s.left - 1) + 1 : 0 };
+  var m = { S_DIAL: isNaN(c) ? 0xFF5500 : c, S_INK: +s.ink, S_DATE: +s.date, S_SECS: +s.secs, S_CHRONO: +s.chrono, S_STEP: +s.step, S_SUB: onWatch(+s.sub), S_LIGHT: +s.light, S_ROT: +s.rot, S_ROTSET: +s.rotset, S_HOURS: +s.hours, S_LAMP: +s.lamp, S_ZERO: +s.zero, S_WORDS: +s.top | +s.bottom << 4, S_LEFT: +s.left ? onWatch(+s.left - 1) + 1 : 0 };
   slots.forEach(function (o, side) {
     var r = o.reading, k = side ? 'L_' : 'P_';
     if (!r || r.kind !== wanted(side) || Date.now() - r.at >= MAX_AGE) return;
@@ -103,10 +103,42 @@ function push(tries) {
   function done(ok) {
     busy = false;
     if (next) push(0);
+    else if (ok) sendWords(0);
     else if (!ok && (tries || 0) < 2) setTimeout(function () { push((tries || 0) + 1); }, 1000);
     else if (!ok) log('not delivered');
   }
   Pebble.sendAppMessage(toMessage(), function () { done(true); }, function () { done(false); });
+}
+
+// The wearer's own words as pixels, drawn by the settings page for every kind of screen. The watch says in HELLO which
+// ones it has; it only gets others, in parts of 200 bytes.
+var WORDS = 'oneturn.words2', PART = 200, onWatchId, part = 0, partOf = 0;
+function wordBytes() {
+  var s = settings(), p = platform(), all, raw, out = [], i;
+  if (+s.top !== 2 && +s.bottom !== 2) return null;
+  try { all = JSON.parse(localStorage.getItem(WORDS) || '{}'); } catch (e) { return null; }
+  raw = all[p === 'emery' || p === 'gabbro' || p === 'chalk' ? p : 'small'];
+  if (!raw) return null;
+  for (i = 0; i < raw.length; i += 2) out.push(parseInt(raw.substr(i, 2), 16));
+  return out;
+}
+function idOf(b) { var h = 7, i; for (i = 0; i < b.length; i++) h = (h * 31 + b[i]) | 0; return h || 1; }
+function sendWords(tries) {
+  if (busy || onWatchId === undefined) return;
+  var b = wordBytes(), id = b && idOf(b);
+  if (!b || id === onWatchId) return;
+  if (partOf !== id) { partOf = id; part = 0; }
+  busy = true;
+  Pebble.sendAppMessage({ W_ID: id, W_PART: part, W_DATA: b.slice(part * PART, (part + 1) * PART) }, function () {
+    busy = false; part++;
+    if (part * PART >= b.length) { onWatchId = id; partOf = 0; log('words sent'); }
+    if (next) push(0); else sendWords(0);
+  }, function () {
+    busy = false; partOf = 0;  // starts over
+    if (next) push(0);
+    else if (tries < 2) setTimeout(function () { sendWords(tries + 1); }, 1000);
+    else log('words not delivered');
+  });
 }
 
 Pebble.addEventListener('configmessage', function (e) {
@@ -116,6 +148,8 @@ Pebble.addEventListener('configmessage', function (e) {
     s = settings();
     for (k in m.settings) if (k in DEFAULTS) s[k] = m.settings[k];
     localStorage.setItem(STORE, JSON.stringify(s));
+    if (m.words) localStorage.setItem(WORDS, JSON.stringify(m.words));
+    if (onWatchId === undefined) onWatchId = 0;
     subscribe();
     push(0);
     e.respond({ ok: true });
@@ -124,5 +158,9 @@ Pebble.addEventListener('configmessage', function (e) {
     e.respond({ problem: o.problem, ready: !!r, shown: (r && r.shown) || '', fahrenheit: onWatch(7) === 8, val: r && !r.starts ? r.val : -1, event: r && r.starts ? nextEvent(r.starts) : 0 });
   } else e.respond({ error: 'unknown' });
 });
-Pebble.addEventListener('ready', function () { subscribe(); push(0); });
-Pebble.addEventListener('appmessage', function (e) { if (e.payload && e.payload.HELLO !== undefined) { subscribe(); push(0); } });
+Pebble.addEventListener('ready', function () {
+  subscribe(); push(0);
+  // the watch may have said hello before this script ran
+  setTimeout(function () { if (onWatchId === undefined) { onWatchId = 0; sendWords(0); } }, 5000);
+});
+Pebble.addEventListener('appmessage', function (e) { if (e.payload && e.payload.HELLO !== undefined) { onWatchId = e.payload.HELLO; partOf = 0; subscribe(); push(0); } });

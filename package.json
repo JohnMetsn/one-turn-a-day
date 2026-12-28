@@ -1,7 +1,7 @@
 {
   "name": "one-turn-a-day",
   "author": "John Metsn",
-  "version": "1.2.0",
+  "version": "1.3.0",
   "keywords": ["pebble-app"],
   "dependencies": {},
   "pebble": {
@@ -9,11 +9,11 @@
     "uuid": "a53fc38a-b105-47fb-86d4-c24df79d1166",
     "sdkVersion": "3",
     "enableMultiJS": true,
-    "targetPlatforms": ["emery", "gabbro"],
+    "targetPlatforms": ["aplite", "basalt", "chalk", "diorite", "flint", "emery", "gabbro"],
     "watchapp": { "watchface": true },
     "capabilities": ["configurable", "health"],
     "configPage": "config.html",
-    "messageKeys": ["HELLO", "S_DIAL", "S_INK", "S_DATE", "S_SECS", "S_CHRONO", "S_STEP", "S_SUB", "S_LIGHT", "S_ROT", "S_ROTSET", "S_HOURS", "P_KIND", "P_VAL", "P_EVENT", "S_LEFT", "L_KIND", "L_VAL", "L_EVENT", "S_LAMP"],
+    "messageKeys": ["HELLO", "S_DIAL", "S_INK", "S_DATE", "S_SECS", "S_CHRONO", "S_STEP", "S_SUB", "S_LIGHT", "S_ROT", "S_ROTSET", "S_HOURS", "P_KIND", "P_VAL", "P_EVENT", "S_LEFT", "L_KIND", "L_VAL", "L_EVENT", "S_LAMP", "S_ZERO", "S_WORDS", "W_ID", "W_PART", "W_DATA"],
     "usesPermissions": [
       { "name": "Location", "reason": "To show rain, UV or temperature on a small dial", "required": false },
       { "name": "Health", "reason": "To show your steps today on a small dial", "required": false },
@@ -29,8 +29,21 @@
         { "type": "raw", "name": "DIALNOON", "file": "data/dial_gabbronoon.bin", "targetPlatforms": ["gabbro"] },
         { "type": "raw", "name": "SUBS", "file": "data/subs_emery.bin", "targetPlatforms": ["emery"] },
         { "type": "raw", "name": "SUBS", "file": "data/subs_gabbro.bin", "targetPlatforms": ["gabbro"] },
+        { "type": "raw", "name": "ZERO", "file": "data/zero_emery.bin", "targetPlatforms": ["emery"] },
+        { "type": "raw", "name": "ZERO", "file": "data/zero_gabbro.bin", "targetPlatforms": ["gabbro"] },
         { "type": "font", "name": "DATE_23", "file": "fonts/Inter-Black.ttf", "characterRegex": "[0-9]", "targetPlatforms": ["emery"] },
-        { "type": "font", "name": "DATE_24", "file": "fonts/Inter-Black.ttf", "characterRegex": "[0-9]", "targetPlatforms": ["gabbro"] }
+        { "type": "font", "name": "DATE_24", "file": "fonts/Inter-Black.ttf", "characterRegex": "[0-9]", "targetPlatforms": ["gabbro"] },
+        { "type": "raw", "name": "DIAL", "file": "data/dial_flint.bin", "targetPlatforms": ["aplite", "basalt", "diorite", "flint"] },
+        { "type": "raw", "name": "DIAL", "file": "data/dial_chalk.bin", "targetPlatforms": ["chalk"] },
+        { "type": "raw", "name": "DIAL12", "file": "data/dial_flint12.bin", "targetPlatforms": ["aplite", "basalt", "diorite", "flint"] },
+        { "type": "raw", "name": "DIAL12", "file": "data/dial_chalk12.bin", "targetPlatforms": ["chalk"] },
+        { "type": "raw", "name": "DIALNOON", "file": "data/dial_flintnoon.bin", "targetPlatforms": ["aplite", "basalt", "diorite", "flint"] },
+        { "type": "raw", "name": "DIALNOON", "file": "data/dial_chalknoon.bin", "targetPlatforms": ["chalk"] },
+        { "type": "raw", "name": "SUBS", "file": "data/subs_flint.bin", "targetPlatforms": ["aplite", "basalt", "diorite", "flint"] },
+        { "type": "raw", "name": "SUBS", "file": "data/subs_chalk.bin", "targetPlatforms": ["chalk"] },
+        { "type": "raw", "name": "ZERO", "file": "data/zero_flint.bin", "targetPlatforms": ["aplite", "basalt", "diorite", "flint"] },
+        { "type": "raw", "name": "ZERO", "file": "data/zero_chalk.bin", "targetPlatforms": ["chalk"] },
+        { "type": "font", "name": "DATE_17", "file": "fonts/Inter-Black.ttf", "characterRegex": "[0-9]", "targetPlatforms": ["aplite", "basalt", "diorite", "flint", "chalk"] }
       ]
     }
   }

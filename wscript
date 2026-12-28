@@ -46,6 +46,10 @@ def build(ctx):
         for flag in ('PROFILE', 'SELFTEST'):
             if os.environ.get(flag):
                 ctx.env.append_value('DEFINES', flag + '=1')
+        # TEST_HOURS=0..2 picks the dial, TEST_NO_WORDS=1 hides the words, both in a TEST_DIAL build
+        for flag in ('TEST_HOURS', 'TEST_NO_WORDS'):
+            if os.environ.get(flag):
+                ctx.env.append_value('DEFINES', flag + '=' + os.environ[flag])
         # TEST_SUB=0..5 picks the right subdial in a TEST_DIAL build
         if os.environ.get('TEST_SUB'):
             ctx.env.append_value('DEFINES', 'TEST_SUB=' + os.environ['TEST_SUB'])

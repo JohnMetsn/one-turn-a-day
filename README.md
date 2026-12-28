@@ -1,6 +1,6 @@
 # One Turn a Day
 
-A watchface for **Pebble Time 2** and **Pebble Round 2**. A 24-hour dial in the spirit of vintage racing
+A watchface for every Pebble, drawn for **Pebble Time 2** and **Pebble Round 2** first. A 24-hour dial in the spirit of vintage racing
 chronographs: midnight at the top, noon at the bottom, and an hour hand that makes one turn a day.
 
 ![One Turn a Day on Pebble Time 2 and Pebble Round 2](store/reddit/one-turn-a-day.gif)
@@ -9,9 +9,10 @@ chronographs: midnight at the top, noon at the bottom, and an hour hand that mak
 
 ## What it does
 
-- **A dial drawn for each watch:** a full rectangular one on Time 2 and a round one on Round 2.
-- **Any dial colour.** Ten picks, or all 64 colours your Pebble can show. Numerals and hands adapt to stay readable.
-- **24 or 12 hours,** same design. The 24-hour dial can also have noon on top, so the hour hand follows the sun.
+- **A dial drawn for each screen:** a full rectangular one on Time 2, a round one on Round 2, and simpler ones for the
+  smaller screens of the older watches.
+- **Any dial colour.** Ten picks, or all 64 colours your Pebble can show. Black and white watches get a white or a black dial. Numerals and hands adapt to stay readable.
+- **24 or 12 hours,** same design. The 24-hour dial can also have noon on top, so the hour hand follows the sun. Midnight can read 0 instead of 24.
 - **A new colour every hour, day or week,** if you like. The minute hand wipes the new colour in, and it waits until
   you look.
 - **A backlight that suits the dial** (Time 2 only). The watch's own light is a cool white that turns warm dials pale,
@@ -22,6 +23,8 @@ chronographs: midnight at the top, noon at the bottom, and an hour hand that mak
   temperature or steps. The left one starts as running seconds.
 - **Seconds your way:** on the left dial or as a long central hand, when you look, always, or never.
 - **A date window** at the bottom of the dial.
+- **Your own words on the dial.** Write what you like above and below the centre, keep the original words, or switch either
+  of them off. Japanese, Cyrillic and other writing works too, in your phone's own font.
 
 How to read it: the short hand points at the hour from 0 to 24, and the long hand shows minutes on the outer ring as usual.
 
@@ -44,14 +47,24 @@ You need the Pebble SDK 4.44 or newer and pebble-tool 5.2 or newer.
 pebble build
 pebble install --emulator emery     # Pebble Time 2
 pebble install --emulator gabbro    # Pebble Round 2
+pebble install --emulator flint     # Pebble 2 Duo; also aplite, basalt, chalk, diorite
 ```
 
 - `tools/bake.py` draws the dials and the small dials into `resources/data` (needs Pillow).
+- `tools/make_glyphs.py` takes the outlines of the lettering into `tools/glyphs.json`. The settings page draws your own words
+  with them and sends the pixels to the watch.
 - `tools/make_config.py` builds `config.html` from `tools/config.template.html`. Edit the template, not the result.
 - `SELFTEST=1 pebble build` checks that every partial repaint matches a full one. `PROFILE=1` logs paint times.
 - `CAPTURE=1` builds the version that `tools/capture.py` and `tools/make_media.py` use for the pictures and the film.
 
-The Round 2 version has only been tested in the emulator so far.
+## Tested on
+
+Real watches: Pebble Time 2 and Pebble 2 Duo. Everything else (Pebble Round 2, Pebble, Pebble Steel, Pebble Time, Time
+Steel, Time Round and Pebble 2) has only been tested in the emulator so far. If something looks wrong on yours, please open
+an issue.
+
+The original Pebble and Pebble Steel can't count steps, so that small dial isn't offered there. On the watches from before
+Pebble 2 Duo, the seconds start when you raise your wrist, not when the backlight comes on.
 
 ## License
 
