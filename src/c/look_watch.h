@@ -3,15 +3,23 @@
 #include <pebble.h>
 #include "look.h"
 
+// Firmware before 4.41 (October 2026), which is all there is for the watches made before 2025, ends an app that changes the
+// number of samples from inside its handler: "... is not responding". There the batch stays the same, a few more wake-ups.
+static bool look_can_pace(void) {
+  WatchInfoVersion v = watch_info_get_firmware_version();
+  return v.major > 4 || (v.major == 4 && v.minor >= 41);
+}
 static bool s_look_every;  // single samples are being delivered now
+static bool s_look_paced;
 static void look_subscribe(AccelDataHandler handler) {
   s_look_every = false;
-  accel_data_service_subscribe(LOOK_BATCH, handler);
+  s_look_paced = look_can_pace();
+  accel_data_service_subscribe(s_look_paced ? LOOK_BATCH : 3, handler);
   accel_service_set_sampling_rate(ACCEL_SAMPLING_10HZ);
 }
 // Call at the end of the accelerometer handler, unless it has just subscribed to something else.
 static void look_pace(void) {
-  if (look_near == s_look_every) return;
+  if (!s_look_paced || look_near == s_look_every) return;
   s_look_every = look_near;
   accel_service_set_samples_per_update(look_near ? 1 : LOOK_BATCH);
 }

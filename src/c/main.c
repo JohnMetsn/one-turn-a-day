@@ -94,6 +94,9 @@ static const Layout PEEK = {{40, 0, 44, 51, 35, 25, 75, 9, 118, 38, 63, 87, 0, 0
 #define DATE_LINE 23
 #endif
 #define SUB_S_MAX 68
+// The first Pebbles give an app 2 kB of stack, and the system's text drawing alone takes much of it. What is kept out of line
+// here does not add its own share to the deepest calls.
+#define DEEP __attribute__((noinline))
 static Layout L;             // what is drawn now: one of the two, or in between while Quick View slides
 #if defined(PEEK_H)
 static bool s_peek;          // which artwork s_dial holds
@@ -368,7 +371,7 @@ static void load_art(int half, uint32_t res, uint32_t from, GRect r) {
 // The subdial below the centre takes the place of the words there.
 static int text_mode(int below) { return below ? s_set.low ? TEXT_OFF : s_set.words >> 4 : s_set.words & 15; }
 // The wearer's own words. The settings page keeps them off the numerals, so only their print is copied.
-static void load_words(int half) {
+static DEEP void load_words(int half) {
   if ((text_mode(0) != TEXT_OWN && text_mode(1) != TEXT_OWN) || !persist_exists(KEY_WORDS_ID)) return;
   uint8_t part[WORDS_PART];
   int at = 0, have = -1;
@@ -639,8 +642,7 @@ static void day_number(GContext *ctx, GPoint c, int day) {
                      GTextOverflowModeWordWrap, GTextAlignmentCenter, NULL);
 }
 #define SUB_HUB PBL_IF_BW_ELSE(2, 4)
-// Paints the whole face with its centre at o; b is the full screen in the same coordinates.
-static void paint(GContext *ctx, GRect b, GPoint o, int ub_h) {
+static DEEP void paint_hands(GContext *ctx, GRect b, GPoint o, int ub_h) {
   time_t now = time(NULL);
   struct tm t = clock_now(now);
   graphics_context_set_antialiased(ctx, true);
@@ -677,24 +679,28 @@ static void paint(GContext *ctx, GRect b, GPoint o, int ub_h) {
   if (s_wipe) mina = s_wipe_from + s_wipe_sweep;
   use_look(s_wipe != NULL);  // the wiping hand and the hub already wear the new colour
   leaf(ctx, o, mina, &L.minute, 2, s_face, lume);
-  // Date window in place of the numeral at the bottom. The hour hand never reaches it and it is drawn over the minute hand, so the
-  // date can be read around half past as well.
-  if (s_set.date) {
-    look_at(TRIG_MAX_ANGLE / 2);
-    GRect w = GRect(o.x - L.g.date_w / 2, o.y + L.g.date_y - L.g.date_h / 2, L.g.date_w, L.g.date_h);
-    bool dark = gcolor_equal(s_ink, GColorWhite);
-    graphics_context_set_fill_color(ctx, s_ink);
-    graphics_fill_rect(ctx, w, 3, GCornersAll);
-    graphics_context_set_fill_color(ctx, dark ? GColorBlack : GColorWhite);
-    graphics_fill_rect(ctx, grect_inset(w, GEdgeInsets(2)), 2, GCornersAll);
-    char d[4];
-    snprintf(d, sizeof d, "%d", t.tm_mday);
-    graphics_context_set_text_color(ctx, s_ink);
-    GSize ts = graphics_text_layout_get_content_size(d, s_date_font, GRect(0, 0, 80, 40), GTextOverflowModeWordWrap, GTextAlignmentCenter);
-    graphics_draw_text(ctx, d, s_date_font, GRect(w.origin.x - 10, w.origin.y + (L.g.date_h - ts.h) / 2 - DATE_LINE / 12 - 1, L.g.date_w + 20, ts.h + 6),
-                       GTextOverflowModeWordWrap, GTextAlignmentCenter, NULL);
-  }
-
+}
+// Date window in place of the numeral at the bottom. The hour hand never reaches it and it is drawn over the minute hand, so the
+// date can be read around half past as well.
+static DEEP int today(void) { return clock_now(time(NULL)).tm_mday; }
+static DEEP void date_window(GContext *ctx, GPoint o) {
+  char d[4];
+  snprintf(d, sizeof d, "%d", today());
+  look_at(TRIG_MAX_ANGLE / 2);
+  GRect w = GRect(o.x - L.g.date_w / 2, o.y + L.g.date_y - L.g.date_h / 2, L.g.date_w, L.g.date_h);
+  graphics_context_set_fill_color(ctx, s_ink);
+  graphics_fill_rect(ctx, w, 3, GCornersAll);
+  graphics_context_set_fill_color(ctx, gcolor_equal(s_ink, GColorWhite) ? GColorBlack : GColorWhite);
+  graphics_fill_rect(ctx, grect_inset(w, GEdgeInsets(2)), 2, GCornersAll);
+  graphics_context_set_text_color(ctx, s_ink);
+  GSize ts = graphics_text_layout_get_content_size(d, s_date_font, GRect(0, 0, 80, 40), GTextOverflowModeWordWrap, GTextAlignmentCenter);
+  graphics_draw_text(ctx, d, s_date_font, GRect(w.origin.x - 10, w.origin.y + (L.g.date_h - ts.h) / 2 - DATE_LINE / 12 - 1, L.g.date_w + 20, ts.h + 6),
+                     GTextOverflowModeWordWrap, GTextAlignmentCenter, NULL);
+}
+// Paints the whole face with its centre at o; b is the full screen in the same coordinates.
+static void paint(GContext *ctx, GRect b, GPoint o, int ub_h) {
+  paint_hands(ctx, b, o, ub_h);
+  if (s_set.date) date_window(ctx, o);
   hub(ctx, o);
 }
 
