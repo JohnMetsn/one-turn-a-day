@@ -189,6 +189,7 @@ static Layer *s_over;         // the central seconds hand, above everything but 
 static Layer *s_secs;         // the left subdial, repainted alone every second
 static uint8_t *s_frame;      // copy of the last full frame while the seconds run
 static bool s_frame_ok, s_quick;
+static time_t s_frame_min;    // the minute that copy shows
 // Anything but the running seconds has changed: the next frame is painted in full.
 static void redraw(void) { s_frame_ok = false; if (s_canvas) layer_mark_dirty(s_canvas); }
 // The last reading from the phone. It lives in RAM only: after a restart the phone sends it again.
@@ -764,9 +765,13 @@ static void update_proc(Layer *layer, GContext *ctx) {
 #if defined(PROFILE)
   s_t0 = ms_now();
 #endif
-  s_quick = s_ticking && !s_wipe && s_frame_ok && frame_copy(ctx, false);
+  // The copy is good for its own minute only. The tick alone can't tell: the first one after a subscription reports no changed
+  // units, so when it falls on a full minute the hands would stand still while the seconds run.
+  time_t min = time(NULL) / SECONDS_PER_MINUTE;
+  s_quick = s_ticking && !s_wipe && s_frame_ok && min == s_frame_min && frame_copy(ctx, false);
   if (s_quick) return;  // the layers above add the seconds
   paint(ctx, layer_get_bounds(layer), middle(), free_h());
+  s_frame_min = min;
   s_frame_ok = s_ticking && !s_wipe && settled() && frame_copy(ctx, true);
 }
 static void seconds_proc(Layer *layer, GContext *ctx) {
