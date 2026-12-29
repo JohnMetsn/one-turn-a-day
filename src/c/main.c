@@ -894,7 +894,7 @@ static void glance(void) {
 }
 static void accel_handler(AccelData *data, uint32_t num) {
   for (uint32_t i = 0; i < num; i++) {
-    if (data[i].did_vibrate) continue;
+    if (look_shaken(&data[i])) continue;
     LookEvent e = look_feed(data[i].x, data[i].y, data[i].z);
     if (e == LOOK_STARTED) {
 #if defined(PROFILE)

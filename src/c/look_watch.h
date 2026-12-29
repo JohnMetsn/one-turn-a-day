@@ -17,6 +17,17 @@ static void look_subscribe(AccelDataHandler handler) {
   accel_data_service_subscribe(s_look_paced ? LOOK_BATCH : 3, handler);
   accel_service_set_sampling_rate(ACCEL_SAMPLING_10HZ);
 }
+// Samples taken while the watch vibrates say nothing about the arm. But firmware before 4.44 can get stuck: when an app that
+// reads the motion is left in the middle of a vibration, every later sample is marked as vibrating, in every app and until the
+// watch restarts (seen with 3.12.3, Pebble Steel). A vibration rarely lasts 5 s without a pause, so a longer one is not believed.
+#define LOOK_SHAKE_MAX 50
+static bool look_shaken(const AccelData *d) {
+  static uint8_t run;
+  if (!d->did_vibrate) { run = 0; return false; }
+  if (run >= LOOK_SHAKE_MAX) return false;
+  run++;
+  return true;
+}
 // Call at the end of the accelerometer handler, unless it has just subscribed to something else.
 static void look_pace(void) {
   if (!s_look_paced || look_near == s_look_every) return;
