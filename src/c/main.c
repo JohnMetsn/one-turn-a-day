@@ -282,6 +282,7 @@ static void wipe_update(Animation *a, const AnimationProgress p) {
 }
 static void wipe_done(Animation *a, bool finished, void *ctx) {
   (void)a; (void)ctx;
+  if (!s_wipe) return;
   s_wipe = NULL;
   uint8_t *px = gbitmap_get_data(s_dial);
   int n = gbitmap_get_bytes_per_row(s_dial) * gbitmap_get_bounds(s_dial).size.h;
@@ -299,7 +300,16 @@ static void wipe_done(Animation *a, bool finished, void *ctx) {
   redraw();
 }
 static const AnimationImplementation WIPE = {.update = wipe_update};
-static void wipe_stop(void) { if (s_wipe) animation_unschedule(s_wipe); }  // calls wipe_done: the new look is on show at once
+// The new look is on show at once. Unscheduling calls wipe_done, but not when the animation has not drawn its first frame yet: then
+// the minute hand would stay where the wipe began and black and white watches would lose the memory of the second bitmap.
+static void wipe_stop(void) {
+  Animation *a = s_wipe;
+  if (!a) return;
+  animation_unschedule(a);
+  if (!s_wipe) return;
+  wipe_done(a, false, NULL);
+  animation_destroy(a);
+}
 // Shows the colour that is due now; `move` wipes it in if it differs from the one on show.
 static void change_colours(bool move) {
   wipe_stop();
