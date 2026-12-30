@@ -2,7 +2,7 @@
 """Takes the film frames and store pictures on an emulator, from the real watchface (raw palette, no watch frame).
 
   CAPTURE=1 ../../tools/pebble-local build && ../../tools/pebble-local install --emulator emery
-  <pebble-tool venv>/bin/python tools/capture.py emery film|stills
+  <pebble-tool venv>/bin/python tools/capture.py emery film|stills|older|gif|gif2
 """
 import json, os, queue, sys, time, uuid
 from PIL import Image
@@ -21,10 +21,10 @@ msg = AppMessageService(w); drawn = queue.Queue()
 msg.register_handler('appmessage', lambda tid, u, d: drawn.put(d.get(key['P_KIND'])))
 t0 = time.time()
 for n, s in enumerate(todo):
-    dial, stamp, level, sub, left, llevel, chrono, half, low, date = s + (0, 0, 1, 0, 0, 1)[len(s) - 4:]
+    dial, stamp, level, sub, left, llevel, chrono, half, low, date, sweep, words = s + (0, 0, 1, 0, 0, 1, 0, 0)[len(s) - 4:]
     for attempt in range(4):
         msg.send_message(app, {key['P_EVENT']: Int32(stamp), key['P_VAL']: Int32(level), key['S_DIAL']: Int32(int(dial, 16)), key['S_SUB']: Int32(sub),
-                               key['S_LEFT']: Int32(left), key['L_VAL']: Int32(llevel), key['S_CHRONO']: Int32(chrono), key['S_HOURS']: Int32(half), key['S_LOW']: Int32(low), key['S_DATE']: Int32(date)})
+                               key['S_LEFT']: Int32(left), key['L_VAL']: Int32(llevel), key['S_CHRONO']: Int32(chrono), key['S_HOURS']: Int32(half), key['S_LOW']: Int32(low), key['S_DATE']: Int32(date), key['B_VAL']: Int32(sweep), key['S_WORDS']: Int32(words)})
         try:
             while drawn.get(timeout=3) != stamp: pass
             break

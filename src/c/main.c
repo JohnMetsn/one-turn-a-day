@@ -29,8 +29,11 @@ typedef struct { Geometry g; Hand hour, minute, small; } Layout;
 // The optional third subdial below the centre, LOW in tools/bake.py: its centre and half the side of its patch. It takes the
 // place of the words there, and like them it gives way to Quick View. Without the date window there is room for one as large
 // as the other two, BIGS in tools/bake.py: then the numeral at the bottom makes way, like those at 3 and 9.
+// DATE_UP: the date window's centre when it stands there instead, see date_up(). Half way between the resting hand's spade and
+// the numeral at the bottom of the 12-hour dial.
 #if defined(PBL_PLATFORM_GABBRO)
 #define BIG_DY 56
+#define DATE_UP 54
 #define BIG_X 98
 #define BIG_Y 156
 #define BIG_W 64
@@ -47,6 +50,7 @@ static const Layout PEEK = {{59, 8, 48, 47, 38, 24, 71, 9, 165, 47, 65, 93, 0, 0
 #define DATE_LINE 24
 #elif defined(PBL_PLATFORM_CHALK)
 #define BIG_DY 41
+#define DATE_UP 36
 #define BIG_X 68
 #define BIG_Y 110
 #define BIG_W 44
@@ -60,6 +64,7 @@ static const Layout FULL = {{40, 0, 48, 60, 27, 19, 77, 8, 106, 26, 66, 93, 0, 0
 #define DATE_LINE 17
 #elif defined(SMALL_RECT)
 #define BIG_DY 45
+#define DATE_UP 33
 #define BIG_X 50
 #define BIG_Y 107
 #define BIG_W 44
@@ -78,6 +83,7 @@ static const Layout PEEK = {{30, 0, 28, 37, 27, 19, 48, 6, 88, 28, 44, 56, 0, 2}
 #define DATE_LINE 17
 #else                   // Time 2: rectangular dial, see tools/bake.py
 #define BIG_DY 55
+#define DATE_UP 45
 #define BIG_X 72
 #define BIG_Y 140
 #define BIG_W 56
@@ -436,7 +442,10 @@ static void load_dial(GSize size) {
 // What a subdial shows (SUB_*), or -1 for the seconds on the left and for nothing below. side: 0 right, 1 left, 2 below.
 static int side_kind(int side) { return side == 2 ? s_set.low - 1 : side ? s_set.left - 1 : s_set.sub; }
 // Copies the artwork of one subdial into the dial bitmap. Only the round part, as the corners belong to the dial.
-static bool big_low(void) { return s_set.low && !s_set.date; }
+// The date as the third dial has no ring: it is the date window itself, standing below the centre (date_up).
+static bool low_date(void) { return side_kind(2) == SUB_DATE; }
+static bool has_date(void) { return s_set.date || low_date(); }
+static bool big_low(void) { return s_set.low && !has_date(); }
 static void load_patch(int half, uint32_t res, int kind, int x0, int y0, int side, int cx, int cy, int r4) {  // centre and radius in quarter pixels
   uint8_t line[SUB_S_MAX / 2];
   ResHandle h = resource_get_handle(res);
@@ -451,7 +460,7 @@ static void load_patch(int half, uint32_t res, int kind, int x0, int y0, int sid
 }
 static void load_sub(int half, int side) {
   int kind = side_kind(side);
-  if (!target(half) || kind < 0) return;
+  if (!target(half) || kind < 0 || (side == 2 && low_date())) return;
   if (side == 2 && big_low() && !s_peek) {
     uint8_t line[BIG_W / 2];
     ResHandle h = resource_get_handle(RESOURCE_ID_BIG);
@@ -524,6 +533,7 @@ static void draw_dial(GContext *ctx, GRect b, int ub_h) {
 #if defined(CAPTURE)
 // Capture build for the store pictures and the film: tools/capture.py sends the clock, the battery level and the colour.
 static int s_cap_time = 20083624, s_cap_level = 80, s_cap_left = 50;  // levels in percent of the gauge
+static int s_cap_sweep;  // degrees the minute hand is ahead of the clock, for pictures of the wipe
 #endif
 // ------------------------------------------------------------------ right subdial
 static bool from_phone(int kind) { return (kind >= SUB_PHONE && kind <= SUB_EVENT) || kind == SUB_TEMP_C || kind == SUB_TEMP_F; }
@@ -630,7 +640,7 @@ static void hub(GContext *ctx, GPoint o) {
 }
 // The long thin hand with its spade, at rest or running.
 static void long_hand(GContext *ctx, GPoint o, int32_t angle) {
-  bool brief = s_set.low && s_set.date && !s_peek;  // stays clear of the print on the subdial below
+  bool brief = s_set.low && !low_date() && s_set.date && !s_peek;  // stays clear of the print on the subdial below
   const int32_t spade[3][2] = {{0, 16}, {L.g.hub_r * (brief ? 23 : 32), brief ? 40 : 48}, {L.g.hub_r * (brief ? 28 : 44), 8}};
   look_at(angle);
   graphics_context_set_fill_color(ctx, s_ink);
@@ -653,6 +663,30 @@ static void day_number(GContext *ctx, GPoint c, int day) {
                      GTextOverflowModeWordWrap, GTextAlignmentCenter, NULL);
 }
 #define SUB_HUB PBL_IF_BW_ELSE(2, 4)
+static int32_t hour_angle(const struct tm *t) {
+  int turn = s_set.hours == HOURS_12 ? 720 : 1440;  // minutes in one turn of the hour hand
+  int ahead = s_set.hours == HOURS_NOON ? 720 : 0;
+  return TRIG_MAX_ANGLE * ((t->tm_hour * 60 + (s_set.step ? 0 : t->tm_min) + ahead) % turn) / turn;
+}
+// As the third dial the date window stands below the centre and the numeral at the bottom is free. Hands would hide the number
+// for a while there, so for that time the window moves down to its other place, over the numeral.
+static bool hides_date(const Hand *h, int32_t angle, int mday) {
+  int half_w = (mday < 10 ? 5 : 10) * DATE_LINE / 16, half_h = DATE_LINE * 3 / 8;
+  int32_t s = abs((int)sin_lookup(angle)), c = -cos_lookup(angle);
+  for (int at = 0; at <= h->len; at += 2) {
+    int w = at < h->max_at ? h->base + (h->max_w - h->base) * at / h->max_at : h->max_w + (h->tip - h->max_w) * (at - h->max_at) / (h->len - h->max_at);
+    if (abs((int)(at * c / TRIG_MAX_RATIO) - DATE_UP) <= half_h && at * s / TRIG_MAX_RATIO - w / 2 - 1 <= half_w) return true;
+  }
+  return false;
+}
+static bool date_up(const struct tm *t, int ub_h) {
+  if (!low_date()) return false;
+#if defined(PEEK_H)
+  if (ub_h <= PEEK_H) return false;  // Quick View has no room for both
+#endif
+  return !hides_date(&FULL.hour, hour_angle(t), t->tm_mday) && !hides_date(&FULL.minute, TRIG_MAX_ANGLE * t->tm_min / 60, t->tm_mday);
+}
+static void date_window(GContext *ctx, GPoint o, int mday, int y);
 static DEEP void paint_hands(GContext *ctx, GRect b, GPoint o, int ub_h) {
   time_t now = time(NULL);
   struct tm t = clock_now(now);
@@ -660,6 +694,18 @@ static DEEP void paint_hands(GContext *ctx, GRect b, GPoint o, int ub_h) {
   graphics_context_set_fill_color(ctx, GColorBlack);
   graphics_fill_rect(ctx, b, 0, GCornerNone);
   draw_dial(ctx, b, ub_h);
+  bool up = date_up(&t, ub_h);
+  if (up) {
+    int y = DATE_UP;
+#if defined(PEEK_H)
+    y += (PEEK.g.date_y - DATE_UP) * (PBL_DISPLAY_HEIGHT - ub_h) / (PBL_DISPLAY_HEIGHT - PEEK_H);
+#endif
+    date_window(ctx, o, t.tm_mday, y);
+  } else if (has_date() && s_set.hours == HOURS_12) {  // the numerals of this dial sit further in, so the 6 would show above the window
+    look_at(TRIG_MAX_ANGLE / 2);
+    graphics_context_set_fill_color(ctx, s_face);
+    graphics_fill_rect(ctx, GRect(o.x - L.g.date_w / 2, o.y + L.g.date_y - L.g.date_h / 2 - 2, L.g.date_w, 2), 0, GCornerNone);
+  }
 
   GColor lume = PBL_IF_BW_ELSE(GColorWhite, GColorPastelYellow);
   // totalisers: running seconds on the left, the chosen reading on the right
@@ -672,33 +718,34 @@ static DEEP void paint_hands(GContext *ctx, GRect b, GPoint o, int ub_h) {
   if (side_kind(0) == SUB_DATE) day_number(ctx, GPoint(r.x, r.y), t.tm_mday);
   else { leaf(ctx, r, ma, &L.small, 1, s_face, lume); disc(ctx, r, SUB_HUB, s_ink); }
 
-  if (side_kind(2) >= 0 && !s_peek) {
+  if (side_kind(2) >= 0 && !low_date() && !s_peek) {
     GPoint c = GPoint(o.x, o.y + (big_low() ? BIG_DY : LOW_DY) * ub_h / PBL_DISPLAY_HEIGHT);
     look_at(TRIG_MAX_ANGLE / 2);
-    if (side_kind(2) == SUB_DATE) day_number(ctx, c, t.tm_mday);
-    else { leaf(ctx, c, sub_angle(&t, now, 2), big_low() ? &L.small : &LOW_HAND, 1, s_face, lume); disc(ctx, c, SUB_HUB, s_ink); }
+    leaf(ctx, c, sub_angle(&t, now, 2), big_low() ? &L.small : &LOW_HAND, 1, s_face, lume);
+    disc(ctx, c, SUB_HUB, s_ink);
   }
 
   // the chronograph hand lies under the main hands so it never cuts them
   if (s_set.chrono == CHRONO_REST) long_hand(ctx, o, 0);
 
-  int turn = s_set.hours == HOURS_12 ? 720 : 1440;  // minutes in one turn of the hour hand
-  int ahead = s_set.hours == HOURS_NOON ? 720 : 0;
-  int32_t ha = TRIG_MAX_ANGLE * ((t.tm_hour * 60 + (s_set.step ? 0 : t.tm_min) + ahead) % turn) / turn, mina = TRIG_MAX_ANGLE * t.tm_min / 60;
+  int32_t ha = hour_angle(&t), mina = TRIG_MAX_ANGLE * t.tm_min / 60;
   look_at(ha);
   leaf(ctx, o, ha, &L.hour, 2, s_face, lume);
+#if defined(CAPTURE)
+  mina += TRIG_MAX_ANGLE * s_cap_sweep / 360;
+#endif
   if (s_wipe) mina = s_wipe_from + s_wipe_sweep;
   use_look(s_wipe != NULL);  // the wiping hand and the hub already wear the new colour
   leaf(ctx, o, mina, &L.minute, 2, s_face, lume);
+  if (has_date() && !up) date_window(ctx, o, t.tm_mday, L.g.date_y);
 }
 // Date window in place of the numeral at the bottom. The hour hand never reaches it and it is drawn over the minute hand, so the
 // date can be read around half past as well.
-static DEEP int today(void) { return clock_now(time(NULL)).tm_mday; }
-static DEEP void date_window(GContext *ctx, GPoint o) {
+static DEEP void date_window(GContext *ctx, GPoint o, int mday, int y) {
   char d[4];
-  snprintf(d, sizeof d, "%d", today());
+  snprintf(d, sizeof d, "%d", mday);
   look_at(TRIG_MAX_ANGLE / 2);
-  GRect w = GRect(o.x - L.g.date_w / 2, o.y + L.g.date_y - L.g.date_h / 2, L.g.date_w, L.g.date_h);
+  GRect w = GRect(o.x - L.g.date_w / 2, o.y + y - L.g.date_h / 2, L.g.date_w, L.g.date_h);
   graphics_context_set_fill_color(ctx, s_ink);
   graphics_fill_rect(ctx, w, 3, GCornersAll);
   graphics_context_set_fill_color(ctx, gcolor_equal(s_ink, GColorWhite) ? GColorBlack : GColorWhite);
@@ -711,7 +758,6 @@ static DEEP void date_window(GContext *ctx, GPoint o) {
 // Paints the whole face with its centre at o; b is the full screen in the same coordinates.
 static void paint(GContext *ctx, GRect b, GPoint o, int ub_h) {
   paint_hands(ctx, b, o, ub_h);
-  if (s_set.date) date_window(ctx, o);
   hub(ctx, o);
 }
 
@@ -1005,6 +1051,7 @@ static void inbox(DictionaryIterator *it, void *ctx) {
   s_cap_time = t->value->int32;
   if ((t = dict_find(it, MESSAGE_KEY_P_VAL))) s_cap_level = t->value->int32;
   if ((t = dict_find(it, MESSAGE_KEY_L_VAL))) s_cap_left = t->value->int32;
+  if ((t = dict_find(it, MESSAGE_KEY_B_VAL))) s_cap_sweep = t->value->int32;
   redraw();
   app_timer_register(90, capture_drawn, NULL);
 #endif

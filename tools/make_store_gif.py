@@ -11,31 +11,41 @@ names = sys.argv[1:] or ['emery', 'gabbro', 'basalt', 'chalk', 'aplite', 'diorit
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import film
 os.chdir(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..'))
-COLOURS = list(film.STOPS)
 SIZE = {'emery': (200, 228), 'gabbro': (260, 260), 'chalk': (180, 180)}
 BW = ('aplite', 'diorite', 'flint')
-MS, STEP = 50, 2          # every second film frame, 50 ms each: phones slow down shorter ones
-def wedge(size, sweep):
-    w, h = size; k = min(w, h) / 200
-    y, x = np.mgrid[0:h, 0:w]; x = x - w / 2 + .5; y = y - h / 2 + .5
-    a = (np.degrees(np.arctan2(x, -y)) - film.MINUTE * 6) % 360
-    t = math.radians(film.MINUTE * 6 + sweep); along = x * math.sin(t) - y * math.cos(t); side = abs(x * math.cos(t) + y * math.sin(t))
-    return (a < sweep) | ((along > -20 * k) & (side < 9 * k)) | (x * x + y * y < 170 * k * k)
+SPREAD = [v for i, v in enumerate(film.WIPE) if not i or v // 25 > film.WIPE[i - 1] // 25]
+HUB = {'emery': 11, 'gabbro': 13, 'chalk': 9}
+def turned(size, sweep):
+    """What the hand has already passed, clockwise from its resting place, and the distance from the centre."""
+    w, h = size; y, x = np.mgrid[0:h, 0:w]; x = x - w / 2; y = y - h / 2
+    return (np.degrees(np.arctan2(x, -y)) - film.MINUTE * 6) % 360 < sweep, np.hypot(x, y)
+def most(pics):
+    """The dial without its minute hand: what most of the pictures show at each pixel."""
+    a = np.stack([(p[..., 0].astype(int) << 16) | (p[..., 1].astype(int) << 8) | p[..., 2] for p in pics])
+    n = (a[:, None] == a[None]).sum(1).argmax(0); return np.take_along_axis(np.stack(pics), n[None, ..., None], 0)[0]
+def grow(m, n):
+    for _ in range(n): m = m | np.roll(m, 1, 0) | np.roll(m, -1, 0) | np.roll(m, 1, 1) | np.roll(m, -1, 1)
+    return m
 for pl in names:
     src = 'flint' if pl in BW else pl; size = SIZE.get(pl, (144, 168))
-    film.STOPS[:] = [(h, n, ('FF5500', '000055')[i % 2]) for i, (h, n, c) in enumerate(COLOURS)] if pl in BW else COLOURS
     root = os.environ.get('CAPTURES', '.') if not os.path.isdir('capture/' + src) else '.'
     def shot(s):
         a = np.asarray(Image.open(os.path.join(root, film.path(src, s))).convert('RGB')); assert a.shape[1::-1] == size, (pl, a.shape); return a
-    seq = film.shots(); per = len(seq) // 8; frames, times = [], []
-    for seg in range(8):
-        part = seq[seg * per:(seg + 1) * per]; hold = sum(film.HOLD); moves = part[hold:]
-        pick = [(part[0], 500), (part[film.HOLD[0]], 700)] + [(m, MS) for m in moves[1::STEP]]
-        for (old, new, sweep, _), ms in pick:
-            a = shot(old).copy()
-            if new: m = wedge(size, sweep) if sweep < 360 else np.ones(size[::-1], bool); a[m] = shot(new)[m]
-            if frames and np.array_equal(frames[-1], a): times[-1] += ms
-            else: frames.append(a); times.append(ms)
+    plates = {}
+    def plate(s):
+        k = s[:2]
+        if k not in plates: plates[k] = most([shot(s[:-1] + (v,)) for v in SPREAD])
+        return plates[k]
+    frames, times = [], []
+    for old, new, sweep, ms in film.wipes(['FF5500', '000055'] if pl in BW else [c for _, _, c in film.STOPS]):
+        a = shot(old).copy()
+        if new:
+            was, now, hand = plate(old), plate(new), shot(new)
+            face = np.array([int(new[0][i:i + 2], 16) for i in (0, 2, 4)]) if pl not in BW else now[size[1] // 2 - 20, size[0] // 2 + 4]
+            m, r = turned(size, sweep); a = np.where((m | (r < HUB.get(pl, 8)))[..., None], now, was)
+            m = grow((hand != now).any(2) & (hand != face).any(2), 2); a[m] = hand[m]
+        if frames and np.array_equal(frames[-1], a): times[-1] += ms
+        else: frames.append(a); times.append(ms)
     # one palette for all frames, exact colours; unchanged pixels are transparent
     cols = np.unique(np.concatenate([np.unique(f.reshape(-1, 3), axis=0) for f in frames]), axis=0); assert len(cols) < 255, len(cols)
     key = lambda f: (f[..., 0].astype(int) << 16) | (f[..., 1].astype(int) << 8) | f[..., 2]

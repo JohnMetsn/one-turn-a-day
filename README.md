@@ -23,8 +23,9 @@ chronographs: midnight at the top, noon at the bottom, and an hour hand that mak
   temperature or steps. The left one starts as running seconds.
 - **A third small dial** below the centre if you want one. It is off by default and takes the place of the words there. Without the date window it is as
   large as the other two and also takes the place of the numeral at the bottom.
+  Pick the date there and you get a date window below the centre, which moves down while a hand would cover it.
 - **Seconds your way:** on the left dial or as a long central hand, when you look, always, or never.
-- **A date window** at the bottom of the dial.
+- **A date window** at the bottom of the dial, or below the centre.
 - **Your own words on the dial.** Write what you like above and below the centre, keep the original words, or switch either
   of them off. Japanese, Cyrillic and other writing works too, in your phone's own font.
 

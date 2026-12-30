@@ -61,6 +61,11 @@ def stills():
         os.makedirs('store/' + folder, exist_ok=True)
         for name, i in STORE.items():
             still(pl, name).save(f'store/{folder}/{i}_{name}.png'); shutil.copy(f'store/{folder}/{i}_{name}.png', f'{up}/{pl}_{i}_{name}.png')
+    # the older watches; the black and white ones draw alike
+    os.makedirs('store/older', exist_ok=True)
+    for pl in ('basalt', 'chalk', 'flint', 'aplite', 'diorite'):
+        for q in film.OLDER:
+            shot('flint' if pl in ('aplite', 'diorite') else pl, q[1:]).save(f'store/older/{pl}_{q[0]}.png'); shutil.copy(f'store/older/{pl}_{q[0]}.png', up)
     # icon: the round dial on its own
     k = still('gabbro', 'orange')
     for n, name in ((144, 'icon_large_144'), (80, 'icon_small_80')):

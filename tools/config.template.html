@@ -96,7 +96,7 @@ input[type=text]{display:block;width:100%;min-height:48px;margin-top:12px;paddin
 button:focus-visible,.sw input:focus-visible{outline:3px solid var(--fg);outline-offset:3px}
 .all button:focus-visible{outline-color:var(--k);outline-offset:-7px}
 @media (prefers-reduced-motion:reduce){*,*::after{transition:none!important}}
-</style></head><body>
+input[type=checkbox]:disabled{opacity:.35}</style></head><body>
 <header id="top"><div class="in">
   <canvas id="cv" width="200" height="228" role="img" aria-label="Preview of the dial"></canvas>
   <div class="now"><p id="when">Dial colour</p><h1 id="name">Orange</h1><p id="kind">24-hour dial</p><p id="saved" role="status"></p></div>
@@ -145,10 +145,10 @@ button:focus-visible,.sw input:focus-visible{outline:3px solid var(--fg);outline
 </main>
 <script>
 // w, h, subdial offset, date y/w/h, digits, chrono, hub, then hands: tail, base, widest at, width, length, tip, edge, slit from/to (as in main.c)
-var FACES={emery:{rgb:1,art:"@@EMERY@@",art12:"@@EMERY12@@",noon:"@@EMERYNOON@@",zero:"@@EMERY_ZERO@@",zp:[78,22,179],subs:"@@EMERY_SUBS@@",low:"@@EMERY_LOW@@",big:"@@EMERY_BIG@@",bm:"@@EMERY_BIGMASK@@",bg:[55,72,140,56,69],lo:[39,26],lh:[5,3,11,7,19,2,2,5,16],pt:[114,85,58],words:"@@EMERY_WORDS@@",w:200,h:228,sx:43,lx:[27,29.5,27.8],dy:79,dw:37,dh:27,df:23,cl:104,hub:10,hr:[0,4,33,17,62,3,4,13,54],mi:[0,4,45,12,84,3,3,14,73],sm:[6,3,12,8,22,2,2,5,19]},
-gabbro:{art:"@@GABBRO@@",art12:"@@GABBRO12@@",noon:"@@GABBRONOON@@",zero:"@@GABBRO_ZERO@@",zp:[108,27,205],subs:"@@GABBRO_SUBS@@",low:"@@GABBRO_LOW@@",big:"@@GABBRO_BIG@@",bm:"@@GABBRO_BIGMASK@@",bg:[56,98,156,64,82],lo:[46,27],lh:[6,3,11,8,20,2,2,6,16],pt:[154,97,68],words:"@@GABBRO_WORDS@@",w:260,h:260,sx:58,lx:[38,34,34.3],dy:90,dw:38,dh:28,df:24,cl:119,hub:12,hr:[0,5,40,20,74,3,4,16,65],mi:[0,5,56,14,106,3,3,17,92],sm:[8,3,15,9,27,2,2,7,23]},
-small:{art:"@@FLINT@@",art12:"@@FLINT12@@",noon:"@@FLINTNOON@@",zero:"@@FLINT_ZERO@@",zp:[52,14,130],zs:[40,24],subs:"@@FLINT_SUBS@@",low:"@@FLINT_LOW@@",big:"@@FLINT_BIG@@",bm:"@@FLINT_BIGMASK@@",bg:[45,50,107,44,51],lo:[28,19],lh:[4,2,7,6,14,2,3,4,11],pt:[83,63,42],words:"@@FLINT_WORDS@@",w:144,h:168,sx:32,lx:[19,21,20],dy:58,dw:27,dh:19,df:17,cl:72,hub:7,hr:[0,3,24,15,44,3,3,10,40],mi:[0,3,32,9,58,2,3,10,54],sm:[4,2,8,6,16,2,3,4,13]},
-chalk:{art:"@@CHALK@@",art12:"@@CHALK12@@",noon:"@@CHALKNOON@@",zero:"@@CHALK_ZERO@@",zp:[70,18,138],zs:[40,24],subs:"@@CHALK_SUBS@@",low:"@@CHALK_LOW@@",big:"@@CHALK_BIG@@",bm:"@@CHALK_BIGMASK@@",bg:[41,68,110,44,60],lo:[29,20],lh:[4,2,8,6,15,2,2,4,12],pt:[106,66,48],words:"@@CHALK_WORDS@@",w:180,h:180,sx:40,lx:[26,24,23.25],dy:60,dw:27,dh:19,df:17,cl:77,hub:8,hr:[0,4,27,15,50,3,3,11,44],mi:[0,3,38,10,71,2,3,12,62],sm:[5,2,10,7,18,2,2,4,15]}},F=FACES.emery;
+var FACES={emery:{rgb:1,art:"@@EMERY@@",art12:"@@EMERY12@@",noon:"@@EMERYNOON@@",zero:"@@EMERY_ZERO@@",zp:[78,22,179],subs:"@@EMERY_SUBS@@",low:"@@EMERY_LOW@@",big:"@@EMERY_BIG@@",bm:"@@EMERY_BIGMASK@@",du:45,bg:[55,72,140,56,69],lo:[39,26],lh:[5,3,11,7,19,2,2,5,16],pt:[114,85,58],words:"@@EMERY_WORDS@@",w:200,h:228,sx:43,lx:[27,29.5,27.8],dy:79,dw:37,dh:27,df:23,cl:104,hub:10,hr:[0,4,33,17,62,3,4,13,54],mi:[0,4,45,12,84,3,3,14,73],sm:[6,3,12,8,22,2,2,5,19]},
+gabbro:{art:"@@GABBRO@@",art12:"@@GABBRO12@@",noon:"@@GABBRONOON@@",zero:"@@GABBRO_ZERO@@",zp:[108,27,205],subs:"@@GABBRO_SUBS@@",low:"@@GABBRO_LOW@@",big:"@@GABBRO_BIG@@",bm:"@@GABBRO_BIGMASK@@",du:54,bg:[56,98,156,64,82],lo:[46,27],lh:[6,3,11,8,20,2,2,6,16],pt:[154,97,68],words:"@@GABBRO_WORDS@@",w:260,h:260,sx:58,lx:[38,34,34.3],dy:90,dw:38,dh:28,df:24,cl:119,hub:12,hr:[0,5,40,20,74,3,4,16,65],mi:[0,5,56,14,106,3,3,17,92],sm:[8,3,15,9,27,2,2,7,23]},
+small:{art:"@@FLINT@@",art12:"@@FLINT12@@",noon:"@@FLINTNOON@@",zero:"@@FLINT_ZERO@@",zp:[52,14,130],zs:[40,24],subs:"@@FLINT_SUBS@@",low:"@@FLINT_LOW@@",big:"@@FLINT_BIG@@",bm:"@@FLINT_BIGMASK@@",du:33,bg:[45,50,107,44,51],lo:[28,19],lh:[4,2,7,6,14,2,3,4,11],pt:[83,63,42],words:"@@FLINT_WORDS@@",w:144,h:168,sx:32,lx:[19,21,20],dy:58,dw:27,dh:19,df:17,cl:72,hub:7,hr:[0,3,24,15,44,3,3,10,40],mi:[0,3,32,9,58,2,3,10,54],sm:[4,2,8,6,16,2,3,4,13]},
+chalk:{art:"@@CHALK@@",art12:"@@CHALK12@@",noon:"@@CHALKNOON@@",zero:"@@CHALK_ZERO@@",zp:[70,18,138],zs:[40,24],subs:"@@CHALK_SUBS@@",low:"@@CHALK_LOW@@",big:"@@CHALK_BIG@@",bm:"@@CHALK_BIGMASK@@",du:36,bg:[41,68,110,44,60],lo:[29,20],lh:[4,2,8,6,15,2,2,4,12],pt:[106,66,48],words:"@@CHALK_WORDS@@",w:180,h:180,sx:40,lx:[26,24,23.25],dy:60,dw:27,dh:19,df:17,cl:77,hub:8,hr:[0,4,27,15,50,3,3,11,44],mi:[0,3,38,10,71,2,3,12,62],sm:[5,2,10,7,18,2,2,4,15]}},F=FACES.emery;
 var PRE=[['Orange','#FF5500'],['Yellow','#FFAA00'],['Red','#AA0000'],['Racing green','#005500'],['Teal','#005555'],['Navy','#000055'],['Blue','#0055AA'],['Ivory','#FFFFAA'],['White','#FFFFFF'],['Black','#000000']];
 var S={dial:'#FF5500',ink:0,date:1,secs:1,chrono:1,step:0,sub:0,light:2,rot:0,rotset:1023,hours:0,left:0,lamp:1,zero:0,top:0,bottom:0,toptext:'',bottomtext:'',low:0},px=null;
 function $(id){return document.getElementById(id);}
@@ -245,7 +245,14 @@ function letter(X,n){var t=n?S.bottomtext:S.toptext,key=[X.w,X.h,n,t].join('|');
 // For the phone script: all kinds of screens, two bits a pixel, as hex
 function own(){if(S.top!==2&&S.bottom!==2)return null;var all={};for(var n in FACES){var o='';[0,1].forEach(function(k){var p=letter(FACES[n],k).px;for(var i=0;i<p.length;i+=4)o+=('0'+(p[i]<<6|p[i+1]<<4|p[i+2]<<2|p[i+3]).toString(16)).slice(-2);});all[n]=o;}return all;}
 // Without the date window the bottom dial is as large as the others and the numeral there makes way
-function big(){return S.low&&!S.date;}
+// The date there is not a dial but the date window itself, standing below the centre
+function lowdate(){return S.low===7;}
+function dated(){return S.date||lowdate();}
+function big(){return S.low&&!S.date&&!lowdate();}
+// It moves down over the numeral while a hand would hide it
+function raised(t){if(!lowdate())return false;var hw=(t.getDate()<10?5:10)*F.df/16,hh=F.df*3/8,m=t.getMinutes()/60,h=t.getHours()+(S.step?0:m);
+  return![[F.hr,S.hours===1?h%12/12:(h+(S.hours?12:0))/24],[F.mi,m]].some(function(q){var e=q[0],s=Math.abs(Math.sin(q[1]*2*Math.PI)),c=-Math.cos(q[1]*2*Math.PI);
+    for(var a=0;a<=e[4];a+=2){var w=a<e[2]?e[1]+(e[3]-e[1])*a/e[2]:e[3]+(e[5]-e[3])*(a-e[2])/(e[4]-e[2]);if(Math.abs(a*c-F.du)<=hh&&a*s-w/2-1<=hw)return true;}});}
 function css(c){return'rgb('+c.map(function(v){return v*85;}).join(',')+')';}
 // The older rectangular watches share one drawing; three of them are black and white
 function face(n){F=FACES[/^(aplite|basalt|diorite|flint)$/.test(n)?'small':n]||FACES.emery;F.bw=/^(aplite|diorite|flint)$/.test(n);F.quiet=/^(aplite|basalt|chalk|diorite)$/.test(n);F.nosteps=n==='aplite';F.nopeek=n==='aplite'||n==='chalk';px=null;var c=$('cv');c.width=F.w;c.height=F.h;c.className=F.w===F.h?'round':'';}
@@ -267,7 +274,7 @@ function draw(cv,bare){
     for(j=0;j<z;j++)for(i=0;i<z;i++){var a=i+.5-l[1],b=j+.5-z/2,n=o+j*z+i;if(a*a+b*b<=l[2]*l[2])px[(q[1]+j)*W+x0+i]=sb.charCodeAt(n>>2)>>(6-2*(n&3))&3;}});
   if(big()){var bv=S.low-1,bg=F.bg,bb=atob(F.big),bm=atob(F.bm),b0=(bv===8?9:bv===7&&degF?8:bv)*bg[3]*bg[4];
     for(i=0;i<bg[3]*bg[4];i++)if(bm.charCodeAt(i>>2)>>(6-2*(i&3))&3)px[(bg[2]+Math.floor(i/bg[3]))*W+bg[1]+i%bg[3]]=bb.charCodeAt((b0+i)>>2)>>(6-2*((b0+i)&3))&3;}
-  else if(S.low){var lv=S.low-1,ls=2*F.lo[1],lb=atob(F.low),l0=(lv===8?9:lv===7&&degF?8:lv)*ls*ls;
+  else if(S.low&&!lowdate()){var lv=S.low-1,ls=2*F.lo[1],lb=atob(F.low),l0=(lv===8?9:lv===7&&degF?8:lv)*ls*ls;
     for(j=0;j<ls;j++)for(i=0;i<ls;i++){var la=i+.5-ls/2,lc=j+.5-ls/2,ln=l0+j*ls+i;if(la*la+lc*lc<=(ls/2-.5)*(ls/2-.5))px[(H/2+F.lo[0]-ls/2+j)*W+W/2-ls/2+i]=lb.charCodeAt(ln>>2)>>(6-2*(ln&3))&3;}}
   var im=g.createImageData(W,H);
   for(i=0;i<N;i++){var c=p[px[i]];im.data[i*4]=c[0];im.data[i*4+1]=c[1];im.data[i*4+2]=c[2];im.data[i*4+3]=255;}
@@ -276,14 +283,16 @@ function draw(cv,bare){
   function disc(x,r,col,y){g.fillStyle=col;g.beginPath();g.arc(x,Y+(y||0),r,0,7);g.fill();}
   function hand(x,a,f,e,y){leaf(g,x,a,f,e,dial,w?L:'#000',!w&&d[0]+d[1]+d[2]<7&&L,y);}
   var sec=S.secs?t.getSeconds()/60:0;
-  [[X-F.sx,S.left?turn(S.left-1,t):sec,S.left-1,0,F.sm],[X+F.sx,turn(S.sub,t),S.sub,0,F.sm]].concat(S.low?[[X,turn(S.low-1,t),S.low-1,big()?F.bg[0]:F.lo[0],big()?F.sm:F.lh]]:[]).forEach(function(e){
+  [[X-F.sx,S.left?turn(S.left-1,t):sec,S.left-1,0,F.sm],[X+F.sx,turn(S.sub,t),S.sub,0,F.sm]].concat(S.low&&!lowdate()?[[X,turn(S.low-1,t),S.low-1,big()?F.bg[0]:F.lo[0],big()?F.sm:F.lh]]:[]).forEach(function(e){
     if(e[2]===6){g.fillStyle=ink;g.font='900 '+F.df+'px Inter,Arial,sans-serif';g.textAlign='center';g.textBaseline='middle';g.fillText(t.getDate(),e[0],Y+e[3]+1);return;}
     hand(e[0],e[1],e[4],1,e[3]);disc(e[0],F.bw?2:4,ink,e[3]);});
-  function long(a){shape(g,X,a,[[0,.5],[F.cl,.5]],ink);shape(g,X,a+.5,S.low&&S.date?[[0,1],[F.hub*1.44,2.5],[F.hub*1.75,.5]]:[[0,1],[F.hub*2,3],[F.hub*2.75,.5]],ink);}
+  function long(a){shape(g,X,a,[[0,.5],[F.cl,.5]],ink);shape(g,X,a+.5,S.low&&S.date&&!lowdate()?[[0,1],[F.hub*1.44,2.5],[F.hub*1.75,.5]]:[[0,1],[F.hub*2,3],[F.hub*2.75,.5]],ink);}
+  function day(dy){var x=X-F.dw/2,y=Y+dy-F.dh/2;g.fillStyle=ink;g.fillRect(x,y,F.dw,F.dh);g.fillStyle=w?'#000':'#fff';g.fillRect(x+2,y+2,F.dw-4,F.dh-4);
+    g.fillStyle=ink;g.font='900 '+F.df+'px Inter,Arial,sans-serif';g.textAlign='center';g.textBaseline='middle';g.fillText(t.getDate(),X,Y+dy+1);}
+  var up=raised(t);if(up)day(F.du);else if(dated()&&S.hours===1){g.fillStyle=dial;g.fillRect(X-F.dw/2,Y+F.dy-F.dh/2-2,F.dw,3);}
   if(S.chrono===1)long(0);
   hand(X,S.hours===1?h%12/12:(h+(S.hours?12:0))/24,F.hr,2);if(!bare)hand(X,m/60,F.mi,2);
-  if(S.date){var x=X-F.dw/2,y=Y+F.dy-F.dh/2;g.fillStyle=ink;g.fillRect(x,y,F.dw,F.dh);g.fillStyle=w?'#000':'#fff';g.fillRect(x+2,y+2,F.dw-4,F.dh-4);
-    g.fillStyle=ink;g.font='900 '+F.df+'px Inter,Arial,sans-serif';g.textAlign='center';g.textBaseline='middle';g.fillText(t.getDate(),X,Y+F.dy+1);}
+  if(dated()&&!up)day(F.dy);
   if(S.chrono===2)long(sec);
   disc(X,F.hub+1,dial);disc(X,F.hub,ink);disc(X,F.hub-2,'#000');if(F.bw)disc(X,2,'#fff');else{disc(X,4,'#aaa');disc(X,2,'#000');}
   im=g.getImageData(0,0,W,H);p=im.data;var map=[];
@@ -304,7 +313,7 @@ function frame(){var w=wipe;if(!w)return;var p=(performance.now()-w.t)/WIPE;if(p
   function col(c){return'rgb('+c.join(',')+')';}
   function dials(){g.drawImage(w.a,0,0);g.save();g.beginPath();g.moveTo(X,Y);g.arc(X,Y,F.w+F.h,q,q+(a-w.at)*2*Math.PI);g.closePath();g.clip();g.drawImage(w.b,0,0);g.restore();}
   dials();leaf(g,X,a,F.mi,2,col(w.c[0]),col(w.c[1]),w.slit&&col(w.c[2]));
-  if(S.date){g.save();g.beginPath();g.rect(X-F.dw/2,Y+F.dy-F.dh/2,F.dw,F.dh);g.clip();dials();g.restore();}
+  if(dated()&&!raised(new Date())){g.save();g.beginPath();g.rect(X-F.dw/2,Y+F.dy-F.dh/2,F.dw,F.dh);g.clip();dials();g.restore();}
   g.save();g.beginPath();g.arc(X,Y,F.hub+1,0,7);g.clip();g.drawImage(w.b,0,0);g.restore();
   w.id=requestAnimationFrame(frame);}
 function halt(){if(wipe){cancelAnimationFrame(wipe.id);wipe=null;}}
@@ -394,7 +403,7 @@ SUBS.forEach(function(t,i){var l=radio($('sub'),'sub',i,set),d=make('div');d.app
 // The six small dials, drawn sharp for the phone with the geometry of gauge() and icon() in tools/bake.py:
 // the chosen one in the dial colour, the others in quiet print
 var artof='',R0=26.5;
-function thumbs(){var d=tone(current()),key=[d,S.ink,S.light,sel(),F.w,degF].join();if(key===artof)return;artof=key;
+function thumbs(){var d=tone(current()),key=[d,S.ink,S.light,sel(),F.w,degF,side===2].join();if(key===artof)return;artof=key;
   var k=(F.bw?!d[0]:white(d))?[3,3,3]:[0,0,0],px=Math.ceil(78*Math.max(2,window.devicePixelRatio||1));
   [].forEach.call($('sub').querySelectorAll('canvas'),function(cv,v){
     var on=v===sel(),p=[],i;
@@ -406,7 +415,8 @@ function thumb(g,v,z,p){
   function ring(r,w,col){g.strokeStyle=col;g.lineWidth=w;g.beginPath();g.arc(0,0,r,0,7);g.stroke();}
   function dot(x,y,r){g.beginPath();g.arc(x,y,r,0,7);g.fill();}
   function box(x,y,w,h,full){g.lineJoin='round';g.lineWidth=1.1;if(full)g.fillRect(x,y,w,h);else g.strokeRect(x,y,w,h);}
-  ring(R0,1.2,p[3]);
+  if(v===6&&side===2){g.fillStyle=p[3];g.beginPath();g.roundRect?g.roundRect(-20,-14.5,40,29,3):g.rect(-20,-14.5,40,29);g.fill();g.fillStyle=p[0];g.fillRect(-18,-12.5,36,25);}
+  else ring(R0,1.2,p[3]);
   if(v===6){g.fillStyle=p[3];g.font='800 25px -apple-system,Roboto,sans-serif';g.textAlign='center';g.textBaseline='alphabetic';g.fillText(new Date().getDate(),0,9);return;}
   for(i=0;i<(v===5?n:n+1);i++){a=(v===5?i*360/n:240+240*i/n)*rad;big=i%face[4]===0;g.strokeStyle=p[big?3:2];g.lineWidth=big?1.7:.9;
     g.beginPath();g.moveTo(Math.sin(a)*R0*(big?.8:.88),-Math.cos(a)*R0*(big?.8:.88));g.lineTo(Math.sin(a)*R0,-Math.cos(a)*R0);g.stroke();}
@@ -432,7 +442,7 @@ function head(){var c=current(),on=ROT.filter(function(h,i){return S.rotset>>i&1
   hint('nexthint',S.rot&&on.length>1&&(!F.bw||S.rotset===160)?HINT.rot[S.rot]+' Next: '+name(on[(on.indexOf(c)+1)%on.length])+'.':'');thumbs();}
 // Puts S on the page
 function show(move){var r=!!S.rot,own=!PRE.some(function(p){return p[1]===S.dial;});
-  ['hours','ink','light','secs','chrono','rot'].forEach(function(k){check(k,S[k]);});check('sub',sel());check('side',side);check('lmode',S.left?1:0);check('lowmode',S.low?1:0);$('lowbox').hidden=side!==2;hint('lowhint',S.low?'Takes the place of the words at the bottom.'+(S.date?' It gets bigger if you turn off the date window.':' Turn on the date window for a smaller one.')+(F.nopeek?'':' It hides while a notice covers the bottom of the screen.'):'A third small dial, below the centre.');$('lowwords').hidden=!S.low;
+  ['hours','ink','light','secs','chrono','rot'].forEach(function(k){check(k,S[k]);});check('sub',sel());check('side',side);check('lmode',S.left?1:0);check('lowmode',S.low?1:0);$('lowbox').hidden=side!==2;hint('lowhint',S.low?'Takes the place of the words at the bottom.'+(lowdate()?'':S.date?' It gets bigger if you turn off the date window.':' Turn on the date window for a smaller one.')+(F.nopeek||lowdate()?'':' It hides while a notice covers the bottom of the screen.'):'A third small dial, below the centre.');$('lowwords').hidden=!S.low;
   $('leftbox').hidden=side!==0;$('grid').hidden=sel()<0;$('secsbox').hidden=S.left>0&&S.chrono!==2;check('mode',r?1:0);
   $('every').hidden=!r;$('more').hidden=r||F.bw;$('inkbox').hidden=F.bw;$('chart').hidden=r||F.bw||$('more').getAttribute('aria-expanded')!=='true';
   $('ten').className='ten '+(r?'turns':'one');$('ten').setAttribute('aria-label',r?'Colours that take turns':'Dial colour');
@@ -440,9 +450,9 @@ function show(move){var r=!!S.rot,own=!PRE.some(function(p){return p[1]===S.dial
   chart.forEach(function(t){paint(t[0],t[1]);pressed(t[0],!r&&S.dial===t[1]);});
   hint('tenhint',!r||F.bw&&!warned?'':warned?'At least two colours have to stay in.':'Tap a colour to leave it out or bring it back.');$('tenhint').classList.toggle('hot',!!warned);
   paint($('more'),S.dial);$('more').firstChild.hidden=!own;$('more').lastChild.textContent=own?'All 64 colours: '+name(S.dial):'All 64 colours';
-  $('kind').textContent=S.hours===1?'12-hour dial':'24-hour dial';hint('hourhint',HINT.hours[S.hours]);hint('datehint','Takes the place of the '+[12,6,S.zero?0:24][S.hours]+'.');
-  $('zerobox').hidden=S.hours===1;check('top',S.top);check('bottom',S.bottom);wordhints();hint('zerohint',S.hours===2&&S.date?'The date window covers it now. You can turn that off below.':'');
-  hint('inkhint',HINT.ink[S.ink]);hint('lighthint',HINT.light[S.light]);hint('secshint',HINT.secs[S.secs]+(S.secs===1?F.quiet?'.':' or the backlight comes on.':''));hint('chronohint',HINT.chrono[S.chrono]);hint('subhint',sel()<0?'':SUBS[sel()][1]);
+  $('kind').textContent=S.hours===1?'12-hour dial':'24-hour dial';hint('hourhint',HINT.hours[S.hours]);hint('datehint',lowdate()?'The date is the bottom dial now, below the centre.':'Takes the place of the '+[12,6,S.zero?0:24][S.hours]+'.');$('date').disabled=lowdate();
+  $('zerobox').hidden=S.hours===1;check('top',S.top);check('bottom',S.bottom);wordhints();hint('zerohint',S.hours===2&&S.date&&!lowdate()?'The date window covers it now. You can turn that off below.':'');
+  hint('inkhint',HINT.ink[S.ink]);hint('lighthint',HINT.light[S.light]);hint('secshint',HINT.secs[S.secs]+(S.secs===1?F.quiet?'.':' or the backlight comes on.':''));hint('chronohint',HINT.chrono[S.chrono]);hint('subhint',sel()<0?'':side===2&&sel()===6?'A date window below the centre. It moves down when a hand would cover it.':SUBS[sel()][1]);
   ['date','step','lamp','zero'].forEach(function(k){$(k).checked=!!S[k];});
   head();refresh(move);}
 
