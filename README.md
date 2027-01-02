@@ -13,7 +13,7 @@ chronographs: midnight at the top, noon at the bottom, and an hour hand that mak
   smaller screens of the older watches.
 - **Any dial colour.** Ten picks, or all 64 colours your Pebble can show. Black and white watches get a white or a black dial. Numerals and hands adapt to stay readable.
 - **24 or 12 hours,** same design. The 24-hour dial can also have noon on top, so the hour hand follows the sun. Midnight can read 0 instead of 24.
-- **A new colour every hour, day or week,** if you like. The minute hand wipes the new colour in, and it waits until
+- **A new colour every hour, day or week,** if you like, from any of the 64. The minute hand wipes the new colour in, and it waits until
   you look.
 - **A backlight that suits the dial** (Time 2 only). The watch's own light is a cool white that turns warm dials pale,
   so the face balances it for each colour. You can turn that off.
