@@ -1,7 +1,7 @@
 {
   "name": "one-turn-a-day",
   "author": "John Metsn",
-  "version": "1.5.0",
+  "version": "1.6.0",
   "keywords": ["pebble-app"],
   "dependencies": {},
   "pebble": {
@@ -13,7 +13,7 @@
     "watchapp": { "watchface": true },
     "capabilities": ["configurable", "health"],
     "configPage": "config.html",
-    "messageKeys": ["HELLO", "S_DIAL", "S_INK", "S_DATE", "S_SECS", "S_CHRONO", "S_STEP", "S_SUB", "S_LIGHT", "S_ROT", "S_ROTSET", "S_HOURS", "P_KIND", "P_VAL", "P_EVENT", "S_LEFT", "L_KIND", "L_VAL", "L_EVENT", "S_LAMP", "S_ZERO", "S_WORDS", "W_ID", "W_PART", "W_DATA", "S_LOW", "B_KIND", "B_VAL", "B_EVENT"],
+    "messageKeys": ["HELLO", "S_DIAL", "S_INK", "S_DATE", "S_SECS", "S_CHRONO", "S_STEP", "S_SUB", "S_LIGHT", "S_ROT", "S_ROTSET", "S_HOURS", "P_KIND", "P_VAL", "P_EVENT", "S_LEFT", "L_KIND", "L_VAL", "L_EVENT", "S_LAMP", "S_ZERO", "S_WORDS", "W_ID", "W_PART", "W_DATA", "S_LOW", "B_KIND", "B_VAL", "B_EVENT", "S_MORE"],
     "usesPermissions": [
       { "name": "Location", "reason": "To show rain, UV or temperature on a small dial", "required": false },
       { "name": "Health", "reason": "To show your steps today on a small dial", "required": false },

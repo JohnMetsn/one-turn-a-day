@@ -174,9 +174,12 @@ typedef struct {
   uint8_t zero;    // 0 instead of 24 on the 24-hour dials. Newer than 1.2, whose saved settings end before it
   uint8_t words;   // the words above the centre in the low 4 bits, those below it in the high ones: TEXT_*. In 1.3 from the start
   uint8_t low;     // what the subdial below the centre shows: 0 there is none, else SUB_* + 1. Newer than 1.3
+  uint8_t spare;   // was padding
+  uint8_t more[8]; // colours beyond ROT_COLOURS that take part, one bit for each of the 64. Newer than 1.5, whose saved settings end before it
 } Settings;
 _Static_assert(offsetof(Settings, zero) == 14, "settings saved by 1.1 and 1.2 are 14 bytes long");
 _Static_assert(offsetof(Settings, low) == 16, "settings saved by 1.3 are 16 bytes long");
+_Static_assert(offsetof(Settings, more) == 18, "settings saved by 1.4 and 1.5 are 18 bytes long");
 
 static Settings s_set = {.dial = GColorOrangeARGB8, .ink = INK_AUTO, .date = 1, .secs = SECS_GLANCE, .chrono = 1, .step = 0, .sub = SUB_BATTERY, .light = LIGHT_DIAL, .rot = ROT_OFF, .hours = HOURS_24, .rot_set = 0x3FF, .left = 0};
 static Window *s_win;
@@ -210,18 +213,23 @@ static bool ink_is_white(GColor d) {
 }
 // Same order as ROT in tools/config.template.html: neighbours differ clearly
 static const uint32_t ROT_COLOURS[10] = {0xFF5500, 0x000055, 0xFFFFAA, 0x005500, 0xFFAA00, 0x000000, 0xAA0000, 0xFFFFFF, 0x005555, 0x0055AA};
+// The other 54 follow in steps of MORE_STEP through all 64, so that shades next to each other differ clearly too. As in the template.
+#define MORE_STEP 25
+static bool in_more(int c) { return PBL_IF_BW_ELSE(false, s_set.more[c >> 3] >> (c & 7) & 1); }
 static uint8_t s_dial_now;  // the colour on show
 static time_t s_due_since;  // a new colour waits for a look at the watch since then
 // The colour that should be on show: the chosen one, or today's (this hour's, this week's) pick.
 static uint8_t due_dial(void) {
   int n = 0;
   for (int i = 0; i < 10; i++) n += s_set.rot_set >> i & 1;
+  for (int i = 0; i < 64; i++) n += in_more(i);
   if (s_set.rot == ROT_OFF || !n) return s_set.dial;
   // counted from the local date, so it needs no memory and no phone; weeks start on Monday (1 January 1970 was a Thursday)
   time_t now = time(NULL);
   int32_t hours = (now + localtime(&now)->tm_gmtoff) / 3600, days = hours / 24;
   int k = (s_set.rot == ROT_HOUR ? hours : s_set.rot == ROT_DAY ? days : (days + 3) / 7) % n;
   for (int i = 0; i < 10; i++) if ((s_set.rot_set >> i & 1) && k-- == 0) return GColorFromHEX(ROT_COLOURS[i]).argb;
+  for (int i = 0; i < 64; i++) { int c = i * MORE_STEP & 63; if (in_more(c) && k-- == 0) return 0xC0 | c; }
   return s_set.dial;
 }
 // Fills half of the palette (0 = the look on show, 1 = the next one) for the current colour.
@@ -1066,6 +1074,7 @@ static void inbox(DictionaryIterator *it, void *ctx) {
   if ((t = dict_find(it, MESSAGE_KEY_S_STEP))) { s_set.step = t->value->int32 != 0; any = true; }
   if ((t = dict_find(it, MESSAGE_KEY_S_ROT))) { s_set.rot = t->value->int32; any = true; }
   if ((t = dict_find(it, MESSAGE_KEY_S_ROTSET))) { s_set.rot_set = t->value->int32 & 0x3FF; any = true; }
+  if ((t = dict_find(it, MESSAGE_KEY_S_MORE)) && t->type == TUPLE_BYTE_ARRAY && t->length == sizeof s_set.more) { memcpy(s_set.more, t->value->data, sizeof s_set.more); any = true; }
   if ((t = dict_find(it, MESSAGE_KEY_S_LEFT))) { s_set.left = t->value->int32; any = true; }
   if ((t = dict_find(it, MESSAGE_KEY_S_LOW))) { s_set.low = t->value->int32; any = true; }
   if ((t = dict_find(it, MESSAGE_KEY_S_HOURS))) { s_set.hours = t->value->int32; any = true; }
@@ -1148,7 +1157,7 @@ static void win_unload(Window *w) { (void)w; wipe_stop(); free(s_frame); layer_d
 
 int main(void) {
   int size = persist_get_size(KEY_SETTINGS);
-  if (size == (int)sizeof s_set || size == (int)offsetof(Settings, low) || size == (int)offsetof(Settings, zero) || size == (int)offsetof(Settings, left)) persist_read_data(KEY_SETTINGS, &s_set, size);
+  if (size == (int)sizeof s_set || size == (int)offsetof(Settings, more) || size == (int)offsetof(Settings, low) || size == (int)offsetof(Settings, zero) || size == (int)offsetof(Settings, left)) persist_read_data(KEY_SETTINGS, &s_set, size);
 #if defined(TEST_DIAL)
 #if !defined(TEST_HOURS)
 #define TEST_HOURS 0
@@ -1166,6 +1175,9 @@ int main(void) {
 #endif
   sanitise();
   s_dial_now = due_dial();
+#if defined(PROFILE)
+  APP_LOG(APP_LOG_LEVEL_INFO, "start: %d saved bytes, dial %02x rot %d set %03x more %02x..%02x hours %d low %d on show %02x", size, s_set.dial, s_set.rot, s_set.rot_set, s_set.more[0], s_set.more[7], s_set.hours, s_set.low, s_dial_now);
+#endif
   fill_look(0);
   s_date_font = fonts_load_custom_font(resource_get_handle(DATE_FONT));
   s_win = window_create();
